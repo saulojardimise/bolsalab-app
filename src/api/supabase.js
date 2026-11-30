@@ -448,6 +448,17 @@ export function criarApi(supabase, { urlRetorno } = {}) {
     async gestorDefinirConquista(userId, codigo, ativa) {
       return checar(await supabase.rpc('gestor_definir_conquista', { p_user: userId, p_codigo: codigo, p_ativa: ativa }));
     },
+    // proventos (dividendos e JCP): os meus a receber e pagos; os de um ativo
+    async meusProventos(limite = 30) {
+      const { data, error } = await supabase.rpc('meus_proventos', { p_limite: limite });
+      if (error) return [];
+      return data ?? [];
+    },
+    async proventosAtivo(ticker) {
+      const { data, error } = await supabase.rpc('proventos_ativo', { p_ticker: ticker });
+      if (error) return [];
+      return data ?? [];
+    },
     async perfilPublico(userId) {
       return checar(await supabase.rpc('perfil_publico', { p_user: userId }));
     },

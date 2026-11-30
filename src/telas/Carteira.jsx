@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ProventosCarteira } from '../componentes/Proventos.jsx';
 import { api } from '../api/index.js';
 import { usoDoStop } from '../lib/regras.js';
 import { lado, pontos } from '../lib/futuros.js';
@@ -212,6 +213,7 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
           </p>
         </section>
       )}
+      <ProventosCarteira versao={versao} />
       {aoRecomecar && <Recomecar aoRecomecar={aoRecomecar} />}
       </div>
     </div>

@@ -10,6 +10,7 @@ export const GRUPOS = [
   { id: 'descoberto', rotulo: 'A descoberto' },
   { id: 'futuros', rotulo: 'Minicontratos' },
   { id: 'custos', rotulo: 'Taxas e aluguel' },
+  { id: 'proventos', rotulo: 'Proventos' },
 ];
 
 const TITULO_AJUSTE = {
@@ -18,7 +19,12 @@ const TITULO_AJUSTE = {
   grupamento: 'Grupamento',
   conversao: 'Conversão de ações',
   encerramento: 'Saída da bolsa',
+  dividendo: 'Dividendo',
+  jcp: 'JCP',
+  dividendo_vendido: 'Dividendo pago (vendido)',
+  jcp_vendido: 'JCP pago (vendido)',
 };
+const PROVENTOS = new Set(['dividendo', 'jcp', 'dividendo_vendido', 'jcp_vendido']);
 
 // ordem dentro do mesmo instante: o aluguel cobrado numa recompra vem antes dela
 const PESO = { inicial: 0, aluguel: 1, ajuste: 2, ordem: 3 };
@@ -112,7 +118,7 @@ export function fluxoDeCaixa({ ordens = [], cobrancas = [], ajustes = [], futuro
       partes: [], totais: { aluguel: -Number(c.valor) },
     })),
     ...ajustes.map((a) => ({
-      id: 'j' + a.id, origem: 'ajuste', tipo: 'ajuste', grupo: '', titulo: TITULO_AJUSTE[a.tipo] ?? 'Ajuste',
+      id: 'j' + a.id, origem: 'ajuste', tipo: 'ajuste', grupo: PROVENTOS.has(a.tipo) ? 'proventos' : '', titulo: TITULO_AJUSTE[a.tipo] ?? 'Ajuste',
       ticker: a.ticker, quando: a.criado_em, efeito: Number(a.valor_saldo), obs: a.descricao,
       partes: [], totais: { ajustes: Number(a.valor_saldo) },
     })),

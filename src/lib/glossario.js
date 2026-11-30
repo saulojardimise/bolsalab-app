@@ -113,6 +113,30 @@ export const GLOSSARIO = {
     texto: 'Taxa que a corretora cobra por cada ordem executada, de compra ou de venda. No simulador é R$ 7,90 por ordem de ações e ETFs e R$ 10 por ordem de minicontratos, '
       + 'qualquer que seja a quantidade. Por isso, muitas ordens pequenas saem caro.',
   },
+  provento: {
+    titulo: 'Proventos',
+    texto: 'Parte do lucro que a empresa divide com os acionistas, em dinheiro: dividendos ou juros sobre capital próprio (JCP). '
+      + 'Tem direito quem tem a ação no fim da data-com; o dinheiro cai no saldo na data de pagamento.',
+    exemplo: 'Você tem 100 ações e a empresa paga R$ 0,50 por ação: recebe R$ 50 de dividendo.',
+  },
+  dividendo: {
+    titulo: 'Dividendo',
+    texto: 'Lucro distribuído em dinheiro aos acionistas. No Brasil, para quem recebe, é isento de imposto de renda.',
+    exemplo: '200 ações × R$ 0,30 = R$ 60 no saldo, sem desconto.',
+  },
+  jcp: {
+    titulo: 'JCP (juros sobre capital próprio)',
+    texto: 'Outra forma de a empresa repassar lucro. Para a empresa sai mais barato; para você, tem 15% de imposto '
+      + 'de renda retido na fonte: o que entra no saldo já vem com o desconto.',
+    exemplo: '100 ações × R$ 1,00 = R$ 100 brutos; IR de R$ 15; entram R$ 85.',
+  },
+  data_com: {
+    titulo: 'Data-com',
+    texto: 'Último dia para ter a ação e ganhar o direito ao provento. Quem compra depois (a partir da data-ex) não recebe. '
+      + 'No dia seguinte o preço costuma cair mais ou menos o valor do provento. Quem está vendido a descoberto na data-com '
+      + 'paga o provento ao dono das ações que alugou.',
+    exemplo: 'Data-com 05/12: comprou até o fechamento de 05/12, recebe; comprou em 08/12, não recebe.',
+  },
   venda_descoberto: {
     titulo: 'Venda a descoberto',
     texto: 'Vender ações que você não tem. Você "aluga" as ações de outro investidor, vende pelo preço de hoje '

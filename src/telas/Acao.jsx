@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ProventosAtivo } from '../componentes/Proventos.jsx';
 import { api } from '../api/index.js';
 import { noPeriodo } from '../lib/periodos.js';
 import { diaMes, diaSemanaMes, numero, pct, reais, reaisComSinal, tendencia, volume } from '../lib/formato.js';
@@ -149,6 +150,7 @@ export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecu
             </table>
           </section>
         )}
+        <ProventosAtivo ticker={ticker} />
         <div className="ordem-fim">
           <DiscussoesDoAtivo ativo={ticker} {...discussoes} />
         </div>

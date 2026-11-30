@@ -521,6 +521,24 @@ export function criarApiDemo() {
     async ordens() { await atraso(); return estado.ordens.map((o) => ({ ...o })); },
     async cobrancas() { await atraso(); return estado.cobrancas.map((c) => ({ ...c })); },
     async ajustes() { await atraso(); return []; },
+    async meusProventos() {
+      await atraso();
+      const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      return [
+        { id: 1, ticker: 'ITUB4', tipo: 'JCP', valor_por_acao: 0.35, data_com: d(-3), data_pagamento: d(12), pagamento_prazo: false,
+          quantidade: 100, valor_bruto: 35, ir: 5.25, valor_liquido: 29.75, situacao: 'a_receber', pago_em: null },
+        { id: 2, ticker: 'WEGE3', tipo: 'DIVIDENDO', valor_por_acao: 0.12, data_com: d(-20), data_pagamento: d(-2), pagamento_prazo: false,
+          quantidade: 50, valor_bruto: 6, ir: 0, valor_liquido: 6, situacao: 'pago', pago_em: d(-2) },
+      ];
+    },
+    async proventosAtivo(ticker) {
+      await atraso();
+      const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      return ticker === 'ITUB4' ? [
+        { tipo: 'JCP', valor_por_acao: 0.35, data_com: d(-3), data_pagamento: d(12), pagamento_prazo: false, referente: '4º trimestre/2026' },
+        { tipo: 'DIVIDENDO', valor_por_acao: 0.02, data_com: d(-33), data_pagamento: d(-25), pagamento_prazo: false, referente: 'Mensal' },
+      ] : [];
+    },
     async enviarFoto(uid, blob) {
       await atraso(400);
       const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });

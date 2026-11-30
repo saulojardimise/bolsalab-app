@@ -1438,3 +1438,17 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .saudacao-medalhas .medalhas { gap: 6px; }
 .saudacao-medalhas:hover .medalha { transform: translateY(-2px); }
 .saudacao-medalhas .medalha { transition: transform .15s; }
+
+/* ------------------------------------------------------------- proventos */
+.proventos { display: grid; gap: 10px; }
+.proventos-total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--linha); font-weight: 600; }
+.proventos-total strong { font-size: 1.3rem; }
+.proventos-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.proventos-lista li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.proventos-lista li:last-child { border-bottom: 0; }
+.proventos-id, .proventos-valor { display: grid; gap: 2px; min-width: 0; }
+.proventos-valor { text-align: right; flex: none; }
+.chip-provento { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 2px; background: #E3F5EE; color: #0F6E56; }
+.chip-jcp { background: #E6F1FB; color: #185FA5; }
+.chip-proximo { background: #FFF3D6; color: #8A5A00; }
+.tabela-proventos .provento-futuro td { font-weight: 600; }
