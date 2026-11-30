@@ -54,6 +54,19 @@ export const ICONES_ETF = {
       <circle cx="10.5" cy="20" r="1.4" fill="#BFE3CB" /><circle cx="29.5" cy="20" r="1.4" fill="#BFE3CB" />
     </>
   ),
+  // cesta de criptomoedas: bitcoin, ethereum e outra moeda juntas
+  HASH11: (
+    <>
+      <rect width="40" height="40" fill="#26315E" />
+      <circle cx="14" cy="22" r="8" fill="#F7931A" />
+      <path d="M12.3 17.5v9M14.6 17.5v9M11 18.6h4.6a2 2 0 0 1 0 4H11M11 22.6h5.2a2 2 0 0 1 0 4H11" fill="none" stroke={B} strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="26" cy="22" r="8" fill="#6C7BD8" stroke="#26315E" strokeWidth="1.2" />
+      <path d="M26 15.5l-3.6 6 3.6 2.1 3.6-2.1z" fill={B} />
+      <path d="M22.4 22.6L26 28l3.6-5.4-3.6 2.1z" fill="#DCE1FA" />
+      <circle cx="20" cy="13" r="6.5" fill="#3FD2A3" stroke="#26315E" strokeWidth="1.2" />
+      <path d="M17.2 13h5.6M20 10.2v5.6" stroke={B} strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  ),
   // mundo: globo
   WRLD11: (
     <>
@@ -76,9 +89,14 @@ export const IMAGENS_ETF = {
   FIXA11: 'etfs/fixa11.png',
   IMAB11: 'etfs/imab11.png',
   CHIP11: 'etfs/chip11.png',
+  // mesmo ativo por baixo, mesmo ícone
+  QBTC11: 'etfs/bitc11.png',
+  SPXI11: 'etfs/ivvb11.png',
+  B5P211: 'etfs/imab11.png',
 };
 
 ICONES_ETF.SMAL11 = ICONES_ETF.DIVO11;
+ICONES_ETF.ACWI11 = ICONES_ETF.WRLD11;
 
 export const temIconeEtf = (ticker) => Boolean(IMAGENS_ETF[ticker] || ICONES_ETF[ticker]);
 
