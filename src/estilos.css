@@ -1452,3 +1452,10 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .chip-jcp { background: #E6F1FB; color: #185FA5; }
 .chip-proximo { background: #FFF3D6; color: #8A5A00; }
 .tabela-proventos .provento-futuro td { font-weight: 600; }
+
+/* ---------------------------------------------------------- fundamentos */
+.fundamentos-grupo h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); margin: 14px 0 6px; }
+.fundamentos-grupo dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; }
+.fundamentos-grupo dl > div { display: grid; grid-template-rows: 1fr auto; gap: 2px; }
+.fundamentos-grupo dt { font-size: 0.85rem; color: var(--suave); }
+.fundamentos-grupo dd { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--marinho); }

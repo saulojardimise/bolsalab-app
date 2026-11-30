@@ -459,6 +459,12 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       if (error) return [];
       return data ?? [];
     },
+    // indicadores fundamentalistas de uma ação (coleta semanal da brapi)
+    async fundamentos(ticker) {
+      const { data, error } = await supabase.from('fundamentos').select('dados, atualizado_em').eq('ticker', ticker).maybeSingle();
+      if (error) return null;
+      return data;
+    },
     async perfilPublico(userId) {
       return checar(await supabase.rpc('perfil_publico', { p_user: userId }));
     },

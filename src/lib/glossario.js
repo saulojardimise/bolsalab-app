@@ -119,6 +119,86 @@ export const GLOSSARIO = {
       + 'Tem direito quem tem a ação no fim da data-com; o dinheiro cai no saldo na data de pagamento.',
     exemplo: 'Você tem 100 ações e a empresa paga R$ 0,50 por ação: recebe R$ 50 de dividendo.',
   },
+  fundamentos: {
+    titulo: 'Fundamentos',
+    texto: 'Indicadores que medem se a empresa dá lucro, se está cara ou barata e quanto deve. '
+      + 'Servem para comparar empresas do mesmo setor; sozinhos não dizem se a ação vai subir.',
+  },
+  pl: {
+    titulo: 'P/L (preço sobre lucro)',
+    texto: 'Preço da ação dividido pelo lucro por ação dos últimos 12 meses: quantos anos de lucro você paga pela ação. '
+      + 'P/L baixo pode ser ação barata ou empresa com problema; compare com o setor.',
+    exemplo: 'Ação a R$ 40 e lucro de R$ 4 por ação: P/L de 10x.',
+  },
+  pvp: {
+    titulo: 'P/VP (preço sobre valor patrimonial)',
+    texto: 'Preço da ação dividido pelo patrimônio líquido por ação. Abaixo de 1x, a bolsa vale a empresa menos que o patrimônio contábil dela.',
+    exemplo: 'Ação a R$ 30 e VPA de R$ 20: P/VP de 1,5x.',
+  },
+  dy: {
+    titulo: 'Dividend yield',
+    texto: 'Quanto a ação pagou em proventos (dividendos e JCP) nos últimos 12 meses, em % do preço de hoje.',
+    exemplo: 'R$ 2,00 por ação em 12 meses e ação a R$ 40: yield de 5%.',
+  },
+  ev_ebitda: {
+    titulo: 'EV/EBITDA',
+    texto: 'Valor da firma (valor de mercado + dívida − caixa) dividido pelo EBITDA, o lucro operacional antes de juros, impostos, '
+      + 'depreciação e amortização. Parecido com o P/L, mas leva a dívida em conta.',
+  },
+  ev_ebit: {
+    titulo: 'EV/EBIT',
+    texto: 'Valor da firma (valor de mercado + dívida − caixa) dividido pelo EBIT, o lucro operacional antes de juros e impostos.',
+  },
+  lpa: {
+    titulo: 'LPA (lucro por ação)',
+    texto: 'Lucro líquido dos últimos 12 meses dividido pelo número de ações da empresa.',
+  },
+  vpa: {
+    titulo: 'VPA (valor patrimonial por ação)',
+    texto: 'Patrimônio líquido (o que sobra dos bens depois de pagar as dívidas) dividido pelo número de ações.',
+  },
+  valor_mercado: {
+    titulo: 'Valor de mercado',
+    texto: 'Quanto a bolsa diz que a empresa inteira vale: preço da ação × número de ações.',
+  },
+  roe: {
+    titulo: 'ROE (retorno sobre o patrimônio)',
+    texto: 'Lucro dividido pelo patrimônio líquido: quanto a empresa ganha com o dinheiro dos acionistas. Aqui, últimos 12 meses.',
+    exemplo: 'Patrimônio de R$ 100 bi e lucro de R$ 20 bi: ROE de 20%.',
+  },
+  roa: {
+    titulo: 'ROA (retorno sobre os ativos)',
+    texto: 'Lucro dividido pelo total de bens da empresa (ativos). Mostra quanto ela tira de lucro de tudo o que tem. Aqui, último ano fechado.',
+  },
+  margem_liquida: {
+    titulo: 'Margem líquida',
+    texto: 'Quanto sobra de lucro, depois de todos os custos e impostos, de cada R$ 100 vendidos. Aqui, últimos 12 meses.',
+  },
+  margem_bruta: {
+    titulo: 'Margem bruta',
+    texto: 'Quanto sobra de cada R$ 100 vendidos depois do custo direto do produto ou serviço. Aqui, último ano fechado.',
+  },
+  margem_operacional: {
+    titulo: 'Margem operacional',
+    texto: 'Quanto sobra de cada R$ 100 vendidos depois dos custos e despesas da operação, antes de juros e impostos (EBIT). Aqui, último ano fechado.',
+  },
+  crescimento_lucro: {
+    titulo: 'Crescimento do lucro',
+    texto: 'Lucro do último trimestre comparado ao do mesmo trimestre do ano anterior.',
+  },
+  divida_pl: {
+    titulo: 'Dívida bruta / patrimônio',
+    texto: 'Empréstimos e financiamentos divididos pelo patrimônio líquido. Acima de 1x, a empresa deve mais do que o patrimônio dela. '
+      + 'Em bancos não se aplica do mesmo jeito.',
+  },
+  liquidez_corrente: {
+    titulo: 'Liquidez corrente',
+    texto: 'Bens de curto prazo (caixa, estoques, a receber) divididos pelas dívidas de curto prazo. Acima de 1, a empresa tem como pagar o que vence em até um ano.',
+  },
+  beta: {
+    titulo: 'Beta',
+    texto: 'Quanto a ação costuma oscilar em relação à bolsa. Beta 1: anda junto. Acima de 1: oscila mais. Abaixo de 1: oscila menos.',
+  },
   dividendo: {
     titulo: 'Dividendo',
     texto: 'Lucro distribuído em dinheiro aos acionistas. No Brasil, para quem recebe, é isento de imposto de renda.',

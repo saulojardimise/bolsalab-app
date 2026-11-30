@@ -521,6 +521,18 @@ export function criarApiDemo() {
     async ordens() { await atraso(); return estado.ordens.map((o) => ({ ...o })); },
     async cobrancas() { await atraso(); return estado.cobrancas.map((c) => ({ ...c })); },
     async ajustes() { await atraso(); return []; },
+    async fundamentos(ticker) {
+      await atraso();
+      if (['BOVA11', 'IVVB11'].includes(ticker)) return null;
+      return { atualizado_em: new Date().toISOString(), dados: {
+        quote: { preco: 41.6, marketCap: 577694733644, priceEarnings: 3.82, earningsPerShare: 10.89 },
+        estatisticas: { trailingEps: 10.89, bookValue: 39.16, profitMargins: 0.238, enterpriseToEbitda: 2.91, enterpriseToEbit: 4.18,
+          beta: 0.52, earningsQuarterlyGrowth: 0.211, dividendYield: 0.0878, mostRecentQuarter: '2026-09-30' },
+        balanco: { endDate: '2025-12-31', totalAssets: 1.2e12, totalStockholderEquity: 4.2e11, totalCurrentAssets: 1.6e11,
+          totalCurrentLiabilities: 1.8e11, shortLongTermDebt: 4e10, longTermDebt: 2.6e11 },
+        dre: { endDate: '2025-12-31', totalRevenue: 4.9e11, grossProfit: 2.4e11, ebit: 1.5e11, netIncome: 1.1e11 },
+      } };
+    },
     async meusProventos() {
       await atraso();
       const d = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
