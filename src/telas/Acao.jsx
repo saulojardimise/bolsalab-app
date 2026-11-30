@@ -16,7 +16,7 @@ import Termo from '../componentes/Termo.jsx';
 import { unidade } from '../lib/etf.js';
 import DiscussoesDoAtivo from '../componentes/DiscussoesDoAtivo.jsx';
 
-// Página de uma ação: preço, gráfico, informações do dia, últimos fechamentos e boleta.
+// Página de uma ação: preço, gráfico, informações do dia e boleta.
 // Resultado da venda a descoberto em % do valor vendido (sem custos, como nas ações compradas)
 // "Muito alto." -> muito-alto (para a cor da etiqueta de risco)
 const nivelRisco = (r) => (/muito alto/i.test(r) ? 'muito-alto' : /^alto/i.test(r) ? 'alto' : /^baixo/i.test(r) ? 'baixo' : 'medio');
@@ -47,15 +47,6 @@ export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecu
   const pontos = useMemo(() => historico &&
     noPeriodo(historico.map((h) => ({ data: h.data, valor: Number(h.preco) })), periodo), [historico, periodo]);
   const velas = useMemo(() => historico && noPeriodo(historico, periodo), [historico, periodo]);
-
-  // últimos 10 fechamentos, do mais recente para o mais antigo, com a variação de cada dia
-  const fechamentos = useMemo(() => {
-    if (!historico) return [];
-    return historico.slice(-11).map((h, i, arr) => ({
-      ...h,
-      variacao: i ? (Number(h.preco) / Number(arr[i - 1].preco) - 1) * 100 : null,
-    })).slice(historico.length > 10 ? 1 : 0).reverse();
-  }, [historico]);
 
   if (!empresa) return null;
   const mudanca = empresa.preco_anterior ? Number(empresa.preco) - Number(empresa.preco_anterior) : null;
@@ -132,25 +123,6 @@ export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecu
         </dl>
       </section>
 
-        {fechamentos.length > 0 && (
-          <section className="cartao ordem-fim" aria-labelledby="titulo-fechamentos">
-            <h2 id="titulo-fechamentos">Últimos fechamentos</h2>
-            <table className="tabela-fechamentos">
-              <thead>
-                <tr><th scope="col">Dia</th><th scope="col">Fechamento</th><th scope="col">Variação</th></tr>
-              </thead>
-              <tbody>
-                {fechamentos.map((f) => (
-                  <tr key={f.data}>
-                    <td>{diaSemanaMes(f.data)}</td>
-                    <td className="num">{reais(f.preco)}</td>
-                    <td className={`num ${tendencia(f.variacao)}`}>{f.variacao == null ? '–' : pct(f.variacao)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        )}
         <Fundamentos ticker={ticker} preco={empresa.preco} />
         <ProventosAtivo ticker={ticker} />
         <div className="ordem-fim">
