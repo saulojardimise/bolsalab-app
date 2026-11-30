@@ -191,6 +191,12 @@ export const GLOSSARIO = {
     texto: 'Empréstimos e financiamentos divididos pelo patrimônio líquido. Acima de 1x, a empresa deve mais do que o patrimônio dela. '
       + 'Em bancos não se aplica do mesmo jeito.',
   },
+  divida_liquida_ebitda: {
+    titulo: 'Dívida líquida / EBITDA',
+    texto: 'Dívida menos o caixa, dividida pelo EBITDA (lucro operacional antes de juros, impostos, depreciação e amortização): '
+      + 'quantos anos de geração de caixa a empresa levaria para pagar o que deve. "Caixa líquido" quer dizer que ela tem mais dinheiro do que dívidas.',
+    exemplo: 'Dívida de R$ 30 bi, caixa de R$ 10 bi e EBITDA de R$ 10 bi: 2,0x.',
+  },
   liquidez_corrente: {
     titulo: 'Liquidez corrente',
     texto: 'Bens de curto prazo (caixa, estoques, a receber) divididos pelas dívidas de curto prazo. Acima de 1, a empresa tem como pagar o que vence em até um ano.',

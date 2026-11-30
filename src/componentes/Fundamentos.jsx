@@ -34,8 +34,14 @@ export function indicadores(dados, preco, proventos12m) {
   const receita = n(d.totalRevenue);
   const lucroAno = n(d.netIncome) ?? n(d.netIncomeApplicableToCommonShares);
   const ebit = n(d.ebit) ?? n(d.operatingIncome);
-  const pl = n(b.totalStockholderEquity);
-  const divida = soma(b.shortLongTermDebt, b.longTermDebt);
+  // nomes do balanço como a brapi devolve (padrão CVM), com os do padrão antigo como reserva
+  const pl = n(b.shareholdersEquity) ?? n(b.totalStockholderEquity);
+  const passivoCirc = n(b.currentLiabilities) ?? n(b.totalCurrentLiabilities);
+  const divida = soma(b.loansAndFinancing, b.debentures, b.leaseFinancing,
+                      b.longTermLoansAndFinancing, b.longTermDebentures, b.longTermLeaseFinancing)
+    ?? soma(b.shortLongTermDebt, b.longTermDebt);
+  const caixa = soma(b.cash, b.shortTermInvestments);
+  const ebitda = n(d.cleanEbitda);
   const ano = (b.endDate || d.endDate) ? String(b.endDate || d.endDate).slice(0, 4) : null;
   const dyProventos = proventos12m > 0 && p ? proventos12m / p : null;
 
@@ -55,7 +61,8 @@ export function indicadores(dados, preco, proventos12m) {
     margem_operacional: receita > 0 && ebit != null ? ebit / receita : null,
     roa: lucroAno != null && n(b.totalAssets) > 0 ? lucroAno / n(b.totalAssets) : null,
     divida_pl: pl > 0 && divida != null ? divida / pl : null,
-    liquidez_corrente: div(b.totalCurrentAssets, b.totalCurrentLiabilities),
+    divida_liquida_ebitda: ebitda > 0 && divida != null && caixa != null ? (divida - caixa) / ebitda : null,
+    liquidez_corrente: passivoCirc > 0 ? div(b.totalCurrentAssets, passivoCirc) : null,
   };
   return { v, ano, trimestre: e.mostRecentQuarter ?? null, dyDeProventos: dyProventos != null };
 }
@@ -71,7 +78,8 @@ const GRUPOS = [
     ['margem_bruta', 'Margem bruta', fmtPct, true], ['margem_operacional', 'Margem operacional', fmtPct, true], ['roa', 'ROA', fmtPct, true],
   ] },
   { titulo: 'Dívida e risco', itens: [
-    ['divida_pl', 'Dívida bruta / patrimônio', fmtX, true], ['liquidez_corrente', 'Liquidez corrente', (x) => fmtNum(x), true],
+    ['divida_pl', 'Dívida bruta / patrimônio', fmtX, true],
+    ['divida_liquida_ebitda', 'Dívida líquida / EBITDA', (x) => (x < 0 ? 'Caixa líquido' : fmtX(x)), true], ['liquidez_corrente', 'Liquidez corrente', (x) => fmtNum(x), true],
     ['beta', 'Beta', (x) => fmtNum(x)],
   ] },
 ];

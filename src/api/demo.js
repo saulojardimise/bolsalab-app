@@ -528,9 +528,9 @@ export function criarApiDemo() {
         quote: { preco: 41.6, marketCap: 577694733644, priceEarnings: 3.82, earningsPerShare: 10.89 },
         estatisticas: { trailingEps: 10.89, bookValue: 39.16, profitMargins: 0.238, enterpriseToEbitda: 2.91, enterpriseToEbit: 4.18,
           beta: 0.52, earningsQuarterlyGrowth: 0.211, dividendYield: 0.0878, mostRecentQuarter: '2026-09-30' },
-        balanco: { endDate: '2025-12-31', totalAssets: 1.2e12, totalStockholderEquity: 4.2e11, totalCurrentAssets: 1.6e11,
-          totalCurrentLiabilities: 1.8e11, shortLongTermDebt: 4e10, longTermDebt: 2.6e11 },
-        dre: { endDate: '2025-12-31', totalRevenue: 4.9e11, grossProfit: 2.4e11, ebit: 1.5e11, netIncome: 1.1e11 },
+        balanco: { endDate: '2025-12-31', totalAssets: 1.2e12, shareholdersEquity: 4.2e11, totalCurrentAssets: 1.6e11,
+          currentLiabilities: 1.8e11, loansAndFinancing: 4e10, longTermLoansAndFinancing: 2.6e11, cash: 5e10, shortTermInvestments: 1e10 },
+        dre: { endDate: '2025-12-31', totalRevenue: 4.9e11, grossProfit: 2.4e11, ebit: 1.5e11, netIncome: 1.1e11, cleanEbitda: 2.3e11 },
       } };
     },
     async meusProventos() {
