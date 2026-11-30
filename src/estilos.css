@@ -1459,3 +1459,16 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .fundamentos-grupo dl > div { display: grid; grid-template-rows: 1fr auto; gap: 2px; }
 .fundamentos-grupo dt { font-size: 0.85rem; color: var(--suave); }
 .fundamentos-grupo dd { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--marinho); }
+
+/* filtros por setor/categoria: no computador quebram em linhas (nada fica escondido);
+   no celular continuam rolando de lado, com um esmaecido na ponta mostrando que tem mais */
+@media (min-width: 720px) {
+  .chips { flex-wrap: wrap; overflow: visible; }
+}
+@media (max-width: 719px) {
+  .chips:not(.chips-quebra):not(.chips-quebram) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 24px;
+  }
+}
