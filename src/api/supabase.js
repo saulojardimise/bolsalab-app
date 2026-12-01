@@ -478,15 +478,6 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       if (data?.erro) throw new Error(data.erro);
       return data;
     },
-    async gestorSugestoesAtivos() {
-      const { data, error } = await supabase.functions.invoke('cadastrar-ativos', { body: { sugestoes: true } });
-      if (error) {
-        let msg = error.message;
-        try { msg = (await error.context?.json())?.erro ?? msg; } catch { /* sem corpo */ }
-        throw new Error(msg);
-      }
-      return data?.sugestoes ?? {};
-    },
     async gestorSetores() {
       const { data, error } = await supabase.rpc('gestor_setores');
       if (error) return [];
