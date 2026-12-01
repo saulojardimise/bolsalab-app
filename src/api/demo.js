@@ -522,6 +522,15 @@ export function criarApiDemo() {
     async cobrancas() { await atraso(); return estado.cobrancas.map((c) => ({ ...c })); },
     async ajustes() { await atraso(); return []; },
     async gestorSetores() { return [{ tipo: 'acao', setor: 'Construção', ativos: 4 }, { tipo: 'acao', setor: 'Bancos', ativos: 8 }, { tipo: 'etf', setor: 'Exterior', ativos: 7 }]; },
+    async gestorSugestoesAtivos() {
+      await atraso(600);
+      return {
+        acao: [['JHSF3', 'JHSF Participações', 'Finance', 7.85, 9.2e6], ['ODPV3', 'Odontoprev', 'Health Services', 11.4, 3.1e6], ['ARML3', 'Armac', 'Commercial Services', 4.2, 2.7e6]]
+          .map(([ticker, nome, setor, preco, volume]) => ({ ticker, nome, setor, preco, volume })),
+        etf: [{ ticker: 'BOVV11', nome: 'It Now Ibovespa', setor: null, preco: 140.2, volume: 4.1e5 }],
+        bdr: [{ ticker: 'ORCL34', nome: 'Oracle', setor: 'Technology Services', preco: 88.1, volume: 2.2e5 }],
+      };
+    },
     async gestorCadastrarAtivo({ ticker }) {
       await atraso(800);
       return { etapas: { [ticker]: { cadastro: `ok: ${ticker}, R$ 7,85`, historico: 'ok: 247 dias novos', fundamentos: 'ok (com Sobre a empresa)', proventos: 'ok: 4 do último ano' } } };

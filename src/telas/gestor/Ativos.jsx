@@ -12,6 +12,20 @@ export default function Ativos({ avisar }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const [resultado, setResultado] = useState(null);
+  const [sugestoes, setSugestoes] = useState(null);
+  const [buscando, setBuscando] = useState(false);
+
+  async function verSugestoes() {
+    setBuscando(true); setErro('');
+    try { setSugestoes((await api.gestorSugestoesAtivos()) ?? {}); }
+    catch (err) { setErro(err.message); }
+    finally { setBuscando(false); }
+  }
+  function usar(s) {
+    setF({ ticker: s.ticker, tipo: f.tipo, setor: '', nome: '', resumo: '', descricao: '', risco: '' });
+    setResultado(null);
+    document.getElementById('ativo-setor')?.focus();
+  }
 
   useEffect(() => { api.gestorSetores().then(setSetores).catch(() => {}); }, [resultado]);
   const mudar = (campo) => (e) => { setF({ ...f, [campo]: e.target.value }); setErro(''); };
@@ -59,7 +73,7 @@ export default function Ativos({ avisar }) {
           </label>
           <label className="campo">
             <span>{fundo ? 'Categoria' : 'Setor'}</span>
-            <input list="lista-setores" value={f.setor} onChange={mudar('setor')} placeholder="Escolha ou digite" autoComplete="off" />
+            <input id="ativo-setor" list="lista-setores" value={f.setor} onChange={mudar('setor')} placeholder="Escolha ou digite" autoComplete="off" />
             <datalist id="lista-setores">{setoresDoTipo.map((s) => <option key={s} value={s} />)}</datalist>
           </label>
         </div>
@@ -86,6 +100,35 @@ export default function Ativos({ avisar }) {
         {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
         <button className="botao botao-principal" disabled={enviando}>{enviando ? 'Cadastrando… (leva alguns segundos)' : 'Cadastrar'}</button>
       </form>
+
+      <section className="cartao sugestoes-ativos" aria-labelledby="titulo-sugestoes">
+        <h2 id="titulo-sugestoes">Mais negociados que ainda não estão no app</h2>
+        <p className="suave">Lista da brapi, do maior para o menor volume do último pregão. Toque em “Usar” para preencher o cadastro.</p>
+        {!sugestoes && (
+          <button className="botao" onClick={verSugestoes} disabled={buscando}>{buscando ? 'Buscando…' : 'Ver sugestões'}</button>
+        )}
+        {sugestoes && (
+          (sugestoes[f.tipo] ?? []).length === 0
+            ? <p className="suave">Nenhuma sugestão para este tipo.</p>
+            : (
+              <ol className="lista-sugestoes">
+                {(sugestoes[f.tipo] ?? []).map((s) => (
+                  <li key={s.ticker}>
+                    <span className="sugestao-id">
+                      <strong>{s.ticker}</strong>
+                      <small className="suave">{s.nome}{s.setor ? ` · ${s.setor}` : ''}</small>
+                    </span>
+                    <span className="sugestao-num num">
+                      {s.preco != null && <>R$ {Number(s.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>}
+                      {s.volume != null && <small className="suave">vol. {Number(s.volume).toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })}</small>}
+                    </span>
+                    <button className="botao" onClick={() => usar(s)}>Usar</button>
+                  </li>
+                ))}
+              </ol>
+            )
+        )}
+      </section>
 
       {resultado && (
         <section className="cartao" aria-live="polite">

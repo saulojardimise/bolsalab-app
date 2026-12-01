@@ -1500,3 +1500,11 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .etapas-cadastro { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .etapas-cadastro li { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--raio); background: rgba(61, 220, 170, .14); }
 .etapas-cadastro li.atencao { background: rgba(245, 184, 46, .18); }
+
+.lista-sugestoes { list-style: none; margin: 8px 0 0; padding: 0; }
+.lista-sugestoes li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.lista-sugestoes li:last-child { border-bottom: 0; }
+.sugestao-id { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.sugestao-id small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sugestao-num { display: grid; text-align: right; gap: 2px; flex: none; }
+.lista-sugestoes .botao { flex: none; padding: 6px 14px; }
