@@ -5,7 +5,7 @@ import Termo from './Termo.jsx';
 
 const dataBR = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 const rotulo = (tipo) => (tipo === 'JCP' ? 'JCP' : 'Dividendo');
-const valorAcao = (v) => `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
+const valorAcao = (v) => `R$\u00a0${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 const pagamento = (p) => (p.data_pagamento ? `${p.pagamento_prazo ? 'até ' : ''}${dataBR(p.data_pagamento)}` : 'data a definir');
 
 // Carteira: proventos a receber e os últimos que entraram (ou saíram) do saldo.
@@ -60,7 +60,7 @@ export function ProventosCarteira({ versao }) {
   );
 }
 
-// Tela do ativo: próximos proventos e os dos últimos 12 meses.
+// Tela do ativo: proventos a pagar e os pagos nos últimos 12 meses, em lista (cabe no celular).
 export function ProventosAtivo({ ticker }) {
   const [lista, setLista] = useState(null);
   useEffect(() => {
@@ -71,26 +71,52 @@ export function ProventosAtivo({ ticker }) {
   }, [ticker]);
   if (!lista?.length) return null;
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+
+  const aPagar = lista.filter((p) => !p.data_pagamento || p.data_pagamento >= hoje)
+    .sort((a, b) => (a.data_pagamento ?? '9999').localeCompare(b.data_pagamento ?? '9999'));
+  const pagos = lista.filter((p) => p.data_pagamento && p.data_pagamento < hoje);
+  const total12 = lista.filter((p) => p.data_com >= umAno).reduce((s, p) => s + Number(p.valor_por_acao), 0);
+
+  const item = (p, i) => (
+    <li key={i} className="provento-item">
+      <span className="provento-valor">
+        <span className={`chip-provento chip-${p.tipo.toLowerCase()}`}>{rotulo(p.tipo)}</span>
+        <strong className="num">{valorAcao(p.valor_por_acao)}</strong>
+        <small className="suave">por ação</small>
+      </span>
+      <dl className="provento-datas">
+        <div><dt>Data‑com</dt><dd className="num">{dataBR(p.data_com)}{p.data_com >= hoje && <small className="chip-provento chip-proximo">próxima</small>}</dd></div>
+        <div><dt>Pagamento</dt><dd className="num">{pagamento(p)}</dd></div>
+      </dl>
+    </li>
+  );
 
   return (
-    <section className="cartao ordem-fim" aria-labelledby="titulo-proventos-ativo">
+    <section className="cartao ordem-fim proventos-ativo" aria-labelledby="titulo-proventos-ativo">
       <h2 id="titulo-proventos-ativo"><Termo id="provento">Proventos</Termo></h2>
-      <table className="tabela-fechamentos tabela-proventos">
-        <thead>
-          <tr><th scope="col">Tipo</th><th scope="col">Por ação</th><th scope="col"><Termo id="data_com">Data-com</Termo></th><th scope="col">Pagamento</th></tr>
-        </thead>
-        <tbody>
-          {lista.map((p, i) => (
-            <tr key={i} className={p.data_com >= hoje ? 'provento-futuro' : undefined}>
-              <td>{rotulo(p.tipo)}</td>
-              <td className="num">{valorAcao(p.valor_por_acao)}</td>
-              <td>{dataBR(p.data_com)}{p.data_com >= hoje && <small className="chip-provento chip-proximo">próximo</small>}</td>
-              <td>{pagamento(p)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="nota">Para receber, é preciso ter a ação no fechamento da data-com. Valores por ação, antes do imposto do JCP.</p>
+      {total12 > 0 && (
+        <p className="proventos-total">
+          <span>Últimos 12 meses</span>
+          <strong className="num">{valorAcao(total12)} <small className="suave">por ação</small></strong>
+        </p>
+      )}
+      {aPagar.length > 0 && (
+        <>
+          <h3 className="proventos-grupo">A pagar</h3>
+          <ul className="proventos-itens">{aPagar.map(item)}</ul>
+        </>
+      )}
+      {pagos.length > 0 && (
+        <>
+          <h3 className="proventos-grupo">Já pagos</h3>
+          <ul className="proventos-itens">{pagos.map(item)}</ul>
+        </>
+      )}
+      <p className="nota">
+        Para receber, é preciso ter a ação no fechamento da <Termo id="data_com">data‑com</Termo>.
+        Valores por ação; o <Termo id="jcp">JCP</Termo> ainda tem 15% de imposto descontado.
+      </p>
     </section>
   );
 }

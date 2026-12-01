@@ -1482,3 +1482,17 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .sobre-dados dt { font-size: 0.85rem; color: var(--suave); }
 .sobre-dados dd { margin: 0; font-weight: 700; color: var(--marinho); overflow-wrap: anywhere; }
 .sobre-texto { white-space: pre-line; }
+
+/* proventos na tela do ativo: lista em vez de tabela */
+.proventos-ativo .proventos-total { margin-top: 4px; }
+.proventos-grupo { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); margin: 14px 0 4px; }
+.proventos-itens { list-style: none; margin: 0; padding: 0; }
+.provento-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.provento-item:last-child { border-bottom: 0; }
+.provento-valor { display: grid; gap: 2px; justify-items: start; }
+.provento-valor .chip-provento { margin-left: 0; }
+.provento-valor strong { font-size: 1.05rem; }
+.provento-datas { margin: 0; display: grid; gap: 4px; text-align: right; }
+.provento-datas div { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; }
+.provento-datas dt { font-size: 0.8rem; color: var(--suave); }
+.provento-datas dd { margin: 0; font-weight: 600; white-space: nowrap; }
