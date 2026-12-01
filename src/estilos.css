@@ -1472,3 +1472,12 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
     padding-right: 24px;
   }
 }
+
+/* -------------------------------------------------------- sobre a empresa */
+.sobre-texto { margin: 0; line-height: 1.55; }
+.sobre-cortado { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.sobre-empresa .link { background: none; border: 0; padding: 4px 0; color: var(--azul, #1F5FBF); font-weight: 700; cursor: pointer; }
+.sobre-dados { margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 16px; }
+.sobre-dados > div { display: grid; gap: 2px; min-width: 0; }
+.sobre-dados dt { font-size: 0.85rem; color: var(--suave); }
+.sobre-dados dd { margin: 0; font-weight: 700; color: var(--marinho); overflow-wrap: anywhere; }

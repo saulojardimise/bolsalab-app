@@ -119,6 +119,13 @@ export const GLOSSARIO = {
       + 'Tem direito quem tem a ação no fim da data-com; o dinheiro cai no saldo na data de pagamento.',
     exemplo: 'Você tem 100 ações e a empresa paga R$ 0,50 por ação: recebe R$ 50 de dividendo.',
   },
+  segmento_listagem: {
+    titulo: 'Segmentos de governança da B3',
+    texto: 'A B3 separa as empresas pelo nível de compromisso com os acionistas. No Novo Mercado, o mais exigente, a empresa só tem '
+      + 'ações com direito a voto (ON), precisa de conselho com membros independentes e, se for vendida, o comprador tem de pagar a todos '
+      + 'o mesmo preço. Nível 2 e Nível 1 pedem um pouco menos; no Tradicional valem só as regras da lei.',
+    exemplo: 'WEG e Localiza estão no Novo Mercado; Petrobras está no Nível 2.',
+  },
   fundamentos: {
     titulo: 'Fundamentos',
     texto: 'Indicadores que medem se a empresa dá lucro, se está cara ou barata e quanto deve. '

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import SobreEmpresa from '../componentes/SobreEmpresa.jsx';
 import Fundamentos from '../componentes/Fundamentos.jsx';
 import { ProventosAtivo } from '../componentes/Proventos.jsx';
 import { api } from '../api/index.js';
@@ -123,6 +124,7 @@ export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecu
         </dl>
       </section>
 
+        <SobreEmpresa ticker={ticker} />
         <Fundamentos ticker={ticker} preco={empresa.preco} />
         <ProventosAtivo ticker={ticker} />
         <div className="ordem-fim">

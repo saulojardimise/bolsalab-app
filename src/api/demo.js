@@ -530,6 +530,7 @@ export function criarApiDemo() {
           beta: 0.52, earningsQuarterlyGrowth: 0.211, dividendYield: 0.0878, mostRecentQuarter: '2026-09-30' },
         balanco: { endDate: '2025-12-31', totalAssets: 1.2e12, shareholdersEquity: 4.2e11, totalCurrentAssets: 1.6e11,
           currentLiabilities: 1.8e11, loansAndFinancing: 4e10, longTermLoansAndFinancing: 2.6e11, cash: 5e10, shortTermInvestments: 1e10 },
+        perfil: { resumo: 'Petróleo Brasileiro S.A. atua na exploração, produção, refino e venda de petróleo, gás natural e derivados no Brasil e no exterior. Opera refinarias, gasodutos e terminais, e tem participação em geração de energia e em biocombustíveis. Fundada em 1953, tem sede no Rio de Janeiro.', setor: 'Petróleo, Gás e Biocombustíveis', industria: 'Exploração, refino e distribuição', site: 'https://petrobras.com.br', funcionarios: 41000, segmento: 'N2', cidade: 'Rio de Janeiro', estado: 'RJ' },
         dre: { endDate: '2025-12-31', totalRevenue: 4.9e11, grossProfit: 2.4e11, ebit: 1.5e11, netIncome: 1.1e11, cleanEbitda: 2.3e11 },
       } };
     },
