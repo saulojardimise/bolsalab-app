@@ -521,6 +521,11 @@ export function criarApiDemo() {
     async ordens() { await atraso(); return estado.ordens.map((o) => ({ ...o })); },
     async cobrancas() { await atraso(); return estado.cobrancas.map((c) => ({ ...c })); },
     async ajustes() { await atraso(); return []; },
+    async gestorSetores() { return [{ tipo: 'acao', setor: 'Construção', ativos: 4 }, { tipo: 'acao', setor: 'Bancos', ativos: 8 }, { tipo: 'etf', setor: 'Exterior', ativos: 7 }]; },
+    async gestorCadastrarAtivo({ ticker }) {
+      await atraso(800);
+      return { etapas: { [ticker]: { cadastro: `ok: ${ticker}, R$ 7,85`, historico: 'ok: 247 dias novos', fundamentos: 'ok (com Sobre a empresa)', proventos: 'ok: 4 do último ano' } } };
+    },
     async fundamentos(ticker) {
       await atraso();
       if (['BOVA11', 'IVVB11'].includes(ticker)) return null;

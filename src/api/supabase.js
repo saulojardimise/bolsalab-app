@@ -465,6 +465,24 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       if (error) return null;
       return data;
     },
+    // gestor: cadastro completo de um ativo novo (Edge Function cadastrar-ativos)
+    async gestorCadastrarAtivo({ ticker, tipo, setor, nome, resumo, descricao, risco }) {
+      const { data, error } = await supabase.functions.invoke('cadastrar-ativos', {
+        body: { ativos: [{ ticker, tipo, setor, nome: nome?.trim() || undefined, resumo, descricao, risco }] },
+      });
+      if (error) {
+        let msg = error.message;
+        try { msg = (await error.context?.json())?.erro ?? msg; } catch { /* sem corpo */ }
+        throw new Error(msg);
+      }
+      if (data?.erro) throw new Error(data.erro);
+      return data;
+    },
+    async gestorSetores() {
+      const { data, error } = await supabase.rpc('gestor_setores');
+      if (error) return [];
+      return data ?? [];
+    },
     async perfilPublico(userId) {
       return checar(await supabase.rpc('perfil_publico', { p_user: userId }));
     },

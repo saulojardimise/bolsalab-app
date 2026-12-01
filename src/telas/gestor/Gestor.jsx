@@ -9,6 +9,7 @@ import Eventos from './Eventos.jsx';
 import Sistema from './Sistema.jsx';
 import Moderacao from './Moderacao.jsx';
 import Relatorio from './Relatorio.jsx';
+import Ativos from './Ativos.jsx';
 import { AvisoOffline } from '../../componentes/SemConexao.jsx';
 import PerfilPessoa from '../../componentes/PerfilPessoa.jsx';
 import { AbrirPerfilContexto } from '../../lib/pessoa.js';
@@ -18,6 +19,7 @@ const ABAS = [
   ['relatorio', 'Relatório', 'linhas'],
   ['alertas', 'Alertas', 'alerta'],
   ['eventos', 'Eventos', 'eventos'],
+  ['ativos', 'Ativos', 'mercado'],
   ['comunidade', 'Comunidade', 'comunidade'],
   ['sistema', 'Sistema', 'sistema'],
 ];
@@ -73,6 +75,7 @@ export default function Gestor({ email }) {
   else if (aba === 'relatorio') conteudo = <Relatorio />;
   else if (aba === 'alertas') conteudo = <Alertas aoAgir={resolverComEvento} avisar={avisar} />;
   else if (aba === 'eventos') conteudo = <Eventos key={JSON.stringify(preenchido)} inicial={preenchido} avisar={avisar} />;
+  else if (aba === 'ativos') conteudo = <Ativos avisar={avisar} />;
   else if (aba === 'comunidade') conteudo = <Moderacao avisar={avisar} />;
   else conteudo = <Sistema email={email} avisar={avisar} />;
 
