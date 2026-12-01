@@ -1481,3 +1481,4 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .sobre-dados > div { display: grid; gap: 2px; min-width: 0; }
 .sobre-dados dt { font-size: 0.85rem; color: var(--suave); }
 .sobre-dados dd { margin: 0; font-weight: 700; color: var(--marinho); overflow-wrap: anywhere; }
+.sobre-texto { white-space: pre-line; }

@@ -14,6 +14,11 @@ const segmento = (s) => {
   return SEGMENTOS[k] ?? (/NOVO/i.test(s) ? 'Novo Mercado' : /N[IÍ]VEL\s*2|LEVEL\s*2/i.test(s) ? 'Nível 2'
     : /N[IÍ]VEL\s*1|LEVEL\s*1/i.test(s) ? 'Nível 1' : /TRAD/i.test(s) ? 'Tradicional' : s);
 };
+// "JARAGUÁ DO SUL" → "Jaraguá do Sul"
+const nomeProprio = (t) => (t && t === t.toUpperCase()
+  ? t.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, e, l) => e + l.toUpperCase())
+      .replace(/\s(Da|De|Do|Das|Dos|E)(?=\s)/g, (m) => m.toLowerCase())
+  : t);
 const site = (u) => {
   if (!u) return null;
   const url = /^https?:\/\//i.test(u) ? u : `https://${u}`;
@@ -33,7 +38,7 @@ export default function SobreEmpresa({ ticker }) {
 
   const seg = segmento(perfil.segmento);
   const s = site(perfil.site);
-  const sede = [perfil.cidade, perfil.estado].filter(Boolean).join(' · ');
+  const sede = [nomeProprio(perfil.cidade), perfil.estado].filter(Boolean).join(' · ');
   const texto = perfil.resumo?.trim();
   const longo = texto && texto.length > 420;
   const itens = [
