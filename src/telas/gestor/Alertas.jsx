@@ -27,13 +27,13 @@ function sugestoes(a) {
 }
 
 // Alertas abertos gerados pela coleta diária
-export default function Alertas({ aoAgir, avisar }) {
+export default function Alertas({ aoAgir, avisar, aoContar }) {
   const [alertas, setAlertas] = useState(null);
   const [erro, setErro] = useState('');
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
-    api.alertas().then(setAlertas).catch((e) => setErro(e.message));
+    api.alertas().then((a) => { setAlertas(a); aoContar?.(a.length); }).catch((e) => setErro(e.message));
   }, [versao]);
 
   const [refazendo, setRefazendo] = useState('');

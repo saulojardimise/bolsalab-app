@@ -37,6 +37,14 @@ export default function Gestor({ email }) {
     api.alertas().then((a) => setNAlertas(a.length)).catch(() => {});
   }, []);
   useEffect(contarAlertas, [contarAlertas]);
+  // os alertas se resolvem sozinhos quando a coleta volta: recontar ao voltar para a aba do navegador
+  // e a cada 10 minutos, para o número ao lado de "Alertas" não ficar velho
+  useEffect(() => {
+    const aoVoltar = () => { if (document.visibilityState === 'visible') contarAlertas(); };
+    document.addEventListener('visibilitychange', aoVoltar);
+    const t = setInterval(contarAlertas, 10 * 60 * 1000);
+    return () => { document.removeEventListener('visibilitychange', aoVoltar); clearInterval(t); };
+  }, [contarAlertas]);
 
   // botão voltar do aparelho fecha a turma aberta
   useEffect(() => {
@@ -73,7 +81,7 @@ export default function Gestor({ email }) {
   if (turmaAberta != null) conteudo = <TurmaDetalhe id={turmaAberta} aoVoltar={() => window.history.back()} avisar={avisar} />;
   else if (aba === 'turmas') conteudo = <Turmas aoAbrir={abrirTurma} avisar={avisar} />;
   else if (aba === 'relatorio') conteudo = <Relatorio />;
-  else if (aba === 'alertas') conteudo = <Alertas aoAgir={resolverComEvento} avisar={avisar} />;
+  else if (aba === 'alertas') conteudo = <Alertas aoAgir={resolverComEvento} avisar={avisar} aoContar={setNAlertas} />;
   else if (aba === 'eventos') conteudo = <Eventos key={JSON.stringify(preenchido)} inicial={preenchido} avisar={avisar} />;
   else if (aba === 'ativos') conteudo = <Ativos avisar={avisar} />;
   else if (aba === 'comunidade') conteudo = <Moderacao avisar={avisar} />;
