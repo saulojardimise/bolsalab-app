@@ -236,6 +236,24 @@ export const GLOSSARIO = {
       + 'e depois precisa comprá-las de volta (recompra) para devolver. Ganha se o preço cair; perde se subir.',
     exemplo: 'Vende 100 a R$ 20 (R$ 2.000) e recompra a R$ 17 (R$ 1.700): lucro de R$ 300, menos aluguel e corretagem.',
   },
+  ordem_limitada: {
+    titulo: 'Ordem limitada',
+    texto: 'Ordem que espera o preço chegar onde você quer. Na compra limitada, você diz o preço máximo que aceita pagar; '
+      + 'na venda limitada, o mínimo que aceita receber. Se o preço não chegar lá até a validade, a ordem vence sem executar. '
+      + 'No BolsaLab, ela é cadastrada com a bolsa fechada e fica travada durante o pregão.',
+    exemplo: 'WEGE3 fechou a R$ 50. Compra limitada a R$ 47: se no pregão o preço cair a R$ 47 ou menos, você compra a R$ 47.',
+  },
+  stop_loss: {
+    titulo: 'Stop loss',
+    texto: 'Ordem de venda que limita o prejuízo: se o preço cair até o valor do stop, as ações são vendidas. '
+      + 'A venda sai pelo preço do momento, que pode ficar abaixo do stop quando a ação cai rápido ou já abre mais baixa (gap).',
+    exemplo: 'Comprou a R$ 30 e colocou stop a R$ 27: se cair a R$ 27, vende e o prejuízo fica perto de 10%.',
+  },
+  saldo_reservado: {
+    titulo: 'Saldo reservado',
+    texto: 'Dinheiro separado para as compras limitadas abertas (valor no preço limite mais a corretagem). '
+      + 'Ele continua no seu patrimônio, mas não pode ser usado em outras compras até a ordem ser executada, cancelada ou vencer.',
+  },
   recompra: {
     titulo: 'Recompra',
     texto: 'Comprar de volta as ações vendidas a descoberto, para devolvê-las a quem as emprestou. '

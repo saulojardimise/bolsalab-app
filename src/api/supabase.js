@@ -390,6 +390,21 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       return checar(await supabase.rpc('denuncias_abertas'));
     },
 
+    // ---------------- ordens limitadas e stop loss ----------------
+    async ordensPendentes(limite = 50) {
+      return checar(await supabase.from('ordens_pendentes').select('*')
+        .order('criado_em', { ascending: false }).limit(limite));
+    },
+    // tipo: 'compra_limitada' | 'venda_limitada' | 'stop_loss'; validade 'AAAA-MM-DD' (null = próximo pregão)
+    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null }) {
+      return checar(await supabase.rpc('criar_ordem_pendente', {
+        p_ticker: ticker, p_tipo: tipo, p_quantidade: quantidade, p_preco: preco, p_validade: validade,
+      }));
+    },
+    async cancelarOrdemPendente(id) {
+      return checar(await supabase.rpc('cancelar_ordem_pendente', { p_id: id }));
+    },
+
     async executarOrdem(ticker, tipo, quantidade) {
       return checar(await supabase.rpc('executar_ordem', {
         p_ticker: ticker, p_tipo: tipo, p_quantidade: quantidade,

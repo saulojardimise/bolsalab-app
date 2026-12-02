@@ -146,6 +146,7 @@ function criarEstado() {
     futuros: [], futurosOrdens: [],
     cobrancas: [],
     proximoId: 1,
+    pendentes: [],   // ordens limitadas e stop loss
     grupos: [1],   // ids dos grupos em que está
   };
   // conta recém-criada (só na build usada para gravar vídeos): sem histórico
@@ -160,6 +161,10 @@ function criarEstado() {
   s.cobrancas.push({ id: 1, ticker: 'MGLU3', data: hojeISO(), dias: 2, base: 1338, valor: 2.68, criado_em: horasAtras(2) });
   s.perfil.saldo = r2(s.perfil.saldo - 2.68);
   s.vendidas.MGLU3.aluguel_pago = 2.68;
+  // um stop loss aberto, para a tela mostrar como fica
+  const semana = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  s.pendentes.push({ id: 1, ticker: 'ITUB4', tipo: 'stop_loss', quantidade: 60, preco_alvo: r2(s.precos.ITUB4.preco * 0.93),
+                     corretagem: 0, validade: semana, situacao: 'aberta', criado_em: horasAtras(20) });
   return s;
 }
 
@@ -261,6 +266,8 @@ function criarGestao() {
 
 export function criarApiDemo() {
   let estado = criarEstado();
+  const reservadoDemo = () => estado.pendentes.filter((o) => o.situacao === 'aberta' && o.tipo === 'compra_limitada')
+    .reduce((s2, o) => s2 + r2(o.preco_alvo * o.quantidade) + o.corretagem, 0);
   let avisosDemo = [
     { id: 1, titulo: 'Aluguel da venda a descoberto mudou', texto: 'Agora o aluguel é de 5% ao ano, cobrado só em dias úteis.',
       criado_em: new Date(Date.now() - 3600e3).toISOString(), do_professor: false, turma_id: null },
@@ -604,6 +611,52 @@ export function criarApiDemo() {
     async feriados() { return []; },
     async negociacaoLiberada() { return !gestao.pausada && !params.has('fechado'); },
     async souAdmin() { return gestor; },
+    // ---------------- ordens limitadas e stop loss (na demonstração, ficam só cadastradas) ----------------
+    async ordensPendentes() {
+      await atraso();
+      return [...estado.pendentes].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+    },
+    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null }) {
+      await atraso(400);
+      if (!(await this.negociacaoLiberada())) {
+        throw new Error('Ordens limitadas e stop só podem ser cadastradas com a bolsa fechada: dias úteis das 19h às 9h, e o dia todo nos fins de semana e feriados.');
+      }
+      if (TESOURO_DEMO[ticker]) throw new Error('Títulos do Tesouro não aceitam ordem limitada nem stop.');
+      const q = Math.floor(Number(quantidade) || 0);
+      const p = r2(Number(preco) || 0);
+      if (q <= 0) throw new Error('A quantidade precisa ser maior que zero.');
+      if (p <= 0) throw new Error('Informe o preço da ordem.');
+      const ult = precoDe(ticker);
+      if (tipo === 'compra_limitada' && p >= ult) throw new Error(`Na compra limitada, o preço precisa ficar abaixo do último preço (R$ ${ult.toFixed(2).replace('.', ',')}). Para comprar agora, use a compra comum.`);
+      if (tipo === 'venda_limitada' && p <= ult) throw new Error(`Na venda limitada, o preço precisa ficar acima do último preço (R$ ${ult.toFixed(2).replace('.', ',')}). Para vender agora, use a venda comum.`);
+      if (tipo === 'stop_loss' && p >= ult) throw new Error(`O stop precisa ficar abaixo do último preço (R$ ${ult.toFixed(2).replace('.', ',')}). Para vender agora, use a venda comum.`);
+      if (p < ult * 0.5 || p > ult * 1.5) throw new Error('O preço da ordem precisa ficar até 50% acima ou abaixo do último preço.');
+      const abertas = estado.pendentes.filter((o) => o.situacao === 'aberta');
+      if (abertas.length >= 20) throw new Error('Você já tem 20 ordens abertas. Cancele alguma para cadastrar outra.');
+      let corretagem = 0;
+      if (tipo === 'compra_limitada') {
+        corretagem = CONFIG.corretagem;
+        const custo = r2(p * q) + corretagem;
+        const livre = estado.perfil.saldo - reservadoDemo();
+        if (custo > livre) throw new Error(`Saldo disponível insuficiente: a ordem reserva R$ ${custo.toFixed(2).replace('.', ',')} e você tem R$ ${Math.max(livre, 0).toFixed(2).replace('.', ',')} livres.`);
+      } else {
+        const tem = estado.posicoes[ticker]?.quantidade ?? 0;
+        const usadas = abertas.filter((o) => o.ticker === ticker && o.tipo === tipo).reduce((s2, o) => s2 + o.quantidade, 0);
+        if (tem === 0) throw new Error(`Você não tem ${ticker} na carteira. Ordem limitada e stop vendem só ações que você tem.`);
+        if (q > tem - usadas) throw new Error(usadas > 0 ? `Você tem ${tem} de ${ticker} e ${usadas} já estão em outra ordem igual. Dá para usar até ${Math.max(tem - usadas, 0)}.` : `Você tem ${tem} de ${ticker} e tentou usar ${q}.`);
+      }
+      const ordem = { id: Math.max(0, ...estado.pendentes.map((o) => o.id)) + 1, ticker, tipo, quantidade: q, preco_alvo: p, corretagem,
+                      validade: validade ?? new Date(Date.now() + 864e5).toISOString().slice(0, 10), situacao: 'aberta', criado_em: new Date().toISOString() };
+      estado.pendentes.push(ordem);
+      return ordem;
+    },
+    async cancelarOrdemPendente(id) {
+      await atraso(300);
+      if (!(await this.negociacaoLiberada())) throw new Error('Durante o pregão a ordem fica travada. Dá para cancelar a partir das 19h.');
+      const o = estado.pendentes.find((x) => x.id === id && x.situacao === 'aberta');
+      if (!o) throw new Error('Essa ordem não está mais aberta.');
+      o.situacao = 'cancelada';
+    },
     async executarOrdem(ticker, tipo, quantidade) {
       await atraso(400);
       if (!(await this.negociacaoLiberada())) {
@@ -614,7 +667,8 @@ export function criarApiDemo() {
       const preco = td && tipo === 'compra' ? Math.round(td.pu_compra) / 100 : precoDe(ticker);
       const exposicao = vendidas().reduce((s, v) => s + v.custo_recompra, 0);
       const p = previa({
-        tipo, quantidade, preco, saldo: estado.perfil.saldo, config: td ? { ...CONFIG, corretagem: 0 } : CONFIG,
+        tipo, quantidade, preco, saldo: tipo === 'compra' ? estado.perfil.saldo - reservadoDemo() : estado.perfil.saldo,
+        config: td ? { ...CONFIG, corretagem: 0 } : CONFIG,
         qtdComprada: estado.posicoes[ticker]?.quantidade ?? 0,
         vendida: estado.vendidas[ticker] ?? null, exposicao,
       });

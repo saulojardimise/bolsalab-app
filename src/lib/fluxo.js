@@ -36,16 +36,18 @@ function deOrdem(o) {
   const preco = Number(o.preco);
   const base = { id: 'o' + o.id, origem: 'ordem', ticker: o.ticker, quando: o.criado_em, quantidade: q, preco,
                  corretagem: c, automatica: !!o.automatica, obs: o.automatica ? o.observacao : null };
+  // compra e venda feitas por ordem limitada ou stop (o banco grava como automáticas)
+  const pendente = !o.automatica ? null : /stop loss/i.test(o.observacao ?? '') ? 'stop loss' : /limitada/i.test(o.observacao ?? '') ? 'limitada' : null;
   switch (o.tipo) {
     case 'compra': {
       const acoes = r2(v - c);
-      return { ...base, tipo: 'compra', grupo: 'compra', titulo: 'Compra', efeito: -v,
+      return { ...base, tipo: 'compra', grupo: 'compra', titulo: pendente ? 'Compra limitada' : 'Compra', efeito: -v,
                partes: [{ rotulo: 'Ações', valor: -acoes }, { rotulo: 'Corretagem', valor: -c }],
                totais: { compras: -acoes, corretagens: -c } };
     }
     case 'venda': {
       const acoes = r2(v + c);
-      return { ...base, tipo: 'venda', grupo: 'venda', titulo: 'Venda', efeito: v,
+      return { ...base, tipo: 'venda', grupo: 'venda', titulo: pendente === 'stop loss' ? 'Venda por stop loss' : pendente ? 'Venda limitada' : 'Venda', efeito: v,
                partes: [{ rotulo: 'Ações', valor: acoes }, { rotulo: 'Corretagem', valor: -c }],
                totais: { vendas: acoes, corretagens: -c } };
     }

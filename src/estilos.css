@@ -1500,3 +1500,21 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .etapas-cadastro { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .etapas-cadastro li { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--raio); background: rgba(61, 220, 170, .14); }
 .etapas-cadastro li.atencao { background: rgba(245, 184, 46, .18); }
+
+/* ---------- ordens limitadas e stop loss ---------- */
+.tipo-ordem { display: grid; gap: 6px; }
+.tipo-ordem > span { font-weight: 650; font-size: 0.92rem; color: var(--marinho); }
+.campos-ordem { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.campos-ordem label { display: grid; gap: 6px; font-weight: 650; font-size: 0.92rem; color: var(--marinho); }
+.ordens-pendentes ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.ordens-pendentes li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.ordens-pendentes li:last-child { border-bottom: 0; }
+.ordem-pendente-id { display: grid; gap: 2px; min-width: 0; }
+.ordens-pendentes .botao { flex: none; }
+.boleta .ordens-pendentes { border-top: 1px solid var(--linha); padding-top: 6px; }
+.boleta-pendentes-titulo { margin: 4px 0 0; font-size: 0.95rem; }
+.chip-ordem { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 2px; }
+.chip-compra { background: var(--verde-fundo); color: var(--verde-texto); }
+.chip-venda { background: var(--azul-fundo); color: var(--marinho); }
+.chip-stop { background: var(--vermelho-fundo); color: var(--vermelho); }
+.tipo-execucao-titulo { width: 100%; padding: 0; margin-bottom: 2px; font-weight: 650; font-size: 0.92rem; color: var(--marinho); }

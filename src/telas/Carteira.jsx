@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ProventosCarteira } from '../componentes/Proventos.jsx';
+import OrdensPendentes, { reservado } from '../componentes/OrdensPendentes.jsx';
 import { api } from '../api/index.js';
 import { usoDoStop } from '../lib/regras.js';
 import { lado, pontos } from '../lib/futuros.js';
@@ -213,6 +214,7 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
           </p>
         </section>
       )}
+      <OrdensAbertas dados={dados} versao={versao} aoEscolher={aoEscolher} />
       <ProventosCarteira versao={versao} />
       {aoRecomecar && <Recomecar aoRecomecar={aoRecomecar} />}
       </div>
@@ -267,6 +269,31 @@ function ListaPosicoes({ id, titulo, posicoes, etf, aoEscolher }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+// Ordens limitadas e stop loss esperando o preço
+function OrdensAbertas({ dados, versao, aoEscolher }) {
+  const [lista, setLista] = useState([]);
+  const carregar = () => api.ordensPendentes?.().then(setLista).catch(() => {});
+  useEffect(() => { carregar(); }, [versao]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const abertas = lista.filter((o) => o.situacao === 'aberta');
+  if (!abertas.length) return null;
+  const res = reservado(lista);
+  return (
+    <section aria-labelledby="titulo-ordens-abertas">
+      <h2 id="titulo-ordens-abertas" className="secao-titulo">Ordens abertas <span className="suave">{abertas.length}</span></h2>
+      <div className="cartao">
+        {res > 0 && (
+          <p className="proventos-total">
+            <span><Termo id="saldo_reservado">Saldo reservado</Termo></span>
+            <strong className="num">{reais(res)}</strong>
+          </p>
+        )}
+        <OrdensPendentes lista={abertas} liberada={dados.liberada && !dados.config.negociacao_pausada}
+                         aoEscolher={aoEscolher} aoCancelar={async (o) => { await api.cancelarOrdemPendente(o.id); await carregar(); }} />
+      </div>
     </section>
   );
 }
