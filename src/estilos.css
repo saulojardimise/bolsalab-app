@@ -1617,3 +1617,13 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 
 .botao-secundario-proteger { margin-top: 8px; width: 100%; }
 .posicao-futuro .protecao { margin-top: 10px; }
+/* caixas dos indicadores não podem passar da coluna no celular */
+.campo-indicador, .seletor-proprio, .intervalo { min-width: 0; }
+.seletor-botao { min-width: 0; }
+@media (max-width: 719px) {
+  .indicadores-filtros .seletor-botao { font-size: 0.92rem; padding: 0 10px 0 12px; }
+}
+@media (max-width: 719px) {
+  /* setor e ordenação ocupam a linha toda (os nomes não ficam cortados) */
+  .indicadores-filtros .campo-indicador:nth-child(n+3) { grid-column: 1 / -1; }
+}
