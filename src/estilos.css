@@ -1604,3 +1604,13 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 
 .dica-campo { font-size: 0.76rem; font-weight: 500; color: var(--suave); line-height: 1.3; }
 .campo-validade-stops { display: grid; gap: 6px; font-weight: 650; font-size: 0.85rem; color: var(--marinho); }
+
+/* -------------------------------------------------------- minicontrato: como funciona */
+.como-funciona h3 { margin: 14px 0 4px; font-size: 1rem; color: var(--marinho); }
+.como-funciona h3:first-of-type { margin-top: 4px; }
+.como-funciona p { margin: 0; line-height: 1.55; }
+.codigo-contrato { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.codigo-contrato li { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--fundo); min-width: 96px; }
+.codigo-contrato strong { font-size: 1.15rem; color: var(--verde-texto); letter-spacing: 0.04em; }
+.codigo-contrato span { font-size: 0.8rem; color: var(--suave); }
+.exemplo-futuro { margin-top: 8px !important; padding: 10px 12px; border-radius: 12px; background: var(--verde-fundo); }

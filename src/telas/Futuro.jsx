@@ -142,6 +142,7 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
         </p>
       </section>
 
+      <ComoFunciona ativo={ativo} contrato={contrato} />
       </div>
 
       <div className="coluna coluna-b">
@@ -226,5 +227,79 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
       </form>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- explicação do minicontrato
+const MESES = { F: 'janeiro', G: 'fevereiro', H: 'março', J: 'abril', K: 'maio', M: 'junho',
+                N: 'julho', Q: 'agosto', U: 'setembro', V: 'outubro', X: 'novembro', Z: 'dezembro' };
+
+function ComoFunciona({ ativo, contrato }) {
+  const win = ativo === 'WIN';
+  const cod = contrato.contrato ?? '';
+  const letra = cod.slice(3, 4);
+  const ano = cod.slice(4);
+  const vp = Number(contrato.valor_ponto);
+  const preco = Number(contrato.preco);
+  const passo = win ? 1000 : 50;                 // exemplo de movimento
+  const exemplo = reais(passo * vp);
+
+  return (
+    <section className="cartao como-funciona" aria-labelledby="titulo-como-funciona">
+      <h2 id="titulo-como-funciona">Como funciona o {win ? 'mini Ibovespa' : 'mini dólar'}</h2>
+
+      <h3>O que é</h3>
+      <p>
+        {win
+          ? 'Um contrato futuro em que comprador e vendedor apostam no valor do Ibovespa numa data futura. Quem compra ganha se o índice subir; quem vende ganha se ele cair. Ninguém compra as ações do índice: só a diferença de preço é paga, em dinheiro.'
+          : 'Um contrato futuro em que comprador e vendedor apostam na cotação do dólar numa data futura. Quem compra ganha se o dólar subir; quem vende ganha se ele cair. Ninguém recebe dólares: só a diferença de preço é paga, em reais.'}
+        {' '}É "mini" porque é a versão pequena do contrato cheio ({win ? 'IND' : 'DOL'}), pensada para pessoas físicas.
+      </p>
+
+      <h3>O código {cod}</h3>
+      <ul className="codigo-contrato">
+        <li><strong>{ativo}</strong><span>{win ? 'mini índice (Ibovespa)' : 'mini dólar'}</span></li>
+        <li><strong>{letra}</strong><span>mês do vencimento: {MESES[letra] ?? '—'}</span></li>
+        <li><strong>{ano}</strong><span>ano: 20{ano}</span></li>
+      </ul>
+      <p className="nota">
+        Letras dos meses: F jan, G fev, H mar, J abr, K mai, M jun, N jul, Q ago, U set, V out, X nov, Z dez.
+        {win ? ' O mini índice só tem vencimentos nos meses pares (G, J, M, Q, V, Z).' : ' O mini dólar tem vencimento todo mês.'}
+      </p>
+
+      <h3>Pontos e quanto vale cada um</h3>
+      <p>
+        {win
+          ? <>O preço é dado em pontos, como o próprio Ibovespa. Cada ponto vale <strong>{reais(vp)}</strong> por contrato, e o preço anda de {pontos(contrato.tick, ativo)} em {pontos(contrato.tick, ativo)} pontos.</>
+          : <>O preço é dado em reais por US$ 1.000: {pontos(preco, ativo)} pontos quer dizer dólar a R$ {(preco / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}. Cada ponto vale <strong>{reais(vp)}</strong> por contrato, e o preço anda de {pontos(contrato.tick, ativo)} em {pontos(contrato.tick, ativo)} ponto.</>}
+        {' '}Hoje, um contrato representa {reais(contrato.valor_contrato)} ({pontos(preco, ativo)} pontos × {reais(vp)}).
+      </p>
+      <p className="exemplo-futuro">
+        <strong>Exemplo:</strong> quem compra 1 contrato a {pontos(preco, ativo)} pontos e vê o preço subir {pontos(passo, ativo)} pontos
+        ganha {exemplo}; se cair {pontos(passo, ativo)} pontos, perde {exemplo}. Com 2 contratos, o dobro.
+      </p>
+
+      <h3>Margem e ajuste diário</h3>
+      <p>
+        Para abrir posição, você não paga o valor do contrato: deixa uma <Termo id="margem_garantia">margem</Termo> de{' '}
+        {reais(contrato.margem)} por contrato, que fica bloqueada e volta quando a posição é zerada. Todo dia, depois do fechamento,
+        o <Termo id="ajuste_diario">ajuste diário</Termo> põe no seu saldo o ganho do dia ou tira a perda, comparando com o preço de ajuste anterior.
+        Se o saldo ficar negativo, a posição é zerada (<Termo id="chamada_margem">chamada de margem</Termo>).
+      </p>
+
+      <h3>Vencimento</h3>
+      <p>
+        Este contrato vence em <strong>{dataBR(contrato.vencimento)}</strong>; o último dia para negociá-lo é {dataBR(contrato.ultimo_dia)}.
+        {win ? ' O mini índice vence na quarta-feira mais próxima do dia 15 do mês de vencimento.' : ' O mini dólar vence no 1º dia útil do mês e negocia até o dia útil anterior.'}
+        {' '}No vencimento, a posição é encerrada pelo preço final e a margem volta ao saldo. Quem quer continuar posicionado
+        precisa abrir posição no contrato seguinte (a chamada rolagem).
+      </p>
+
+      <h3>Por que é arriscado</h3>
+      <p>
+        Com pouca margem você movimenta um valor bem maior (alavancagem): {reais(contrato.margem)} de margem controlam {reais(contrato.valor_contrato)}.
+        Por isso o ganho e a perda andam rápido, e dá para perder mais do que a margem depositada.
+      </p>
+    </section>
   );
 }
