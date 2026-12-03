@@ -115,12 +115,13 @@ function ListaComFiltros({ dados, linhas, aoEscolher, tipo }) {
                  aria-label={etf ? 'Buscar ETF' : 'Buscar empresa ou código'}
                  value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
-        <div className="chips" role="group" aria-label={etf ? 'Filtrar por categoria' : 'Filtrar por setor'}>
-          <button aria-pressed={!setor} onClick={() => setSetor('')}>Todos</button>
-          {setores.map((s) => (
-            <button key={s} aria-pressed={setor === s} onClick={() => setSetor(setor === s ? '' : s)}>{s}</button>
-          ))}
-        </div>
+        <label className="seletor seletor-setor">
+          <span className="sr-only">{etf ? 'Categoria' : 'Setor'}</span>
+          <select value={setor} onChange={(e) => setSetor(e.target.value)}>
+            <option value="">{etf ? 'Todas as categorias' : 'Todos os setores'}</option>
+            {setores.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
       </div>
 
       {lista.length === 0
