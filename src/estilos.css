@@ -214,6 +214,7 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--f
   padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left));
 }
 .topo .marca { margin-right: auto; }
+.nav-marca { display: none; }
 .chip-simulacao {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 999px;
@@ -1108,7 +1109,7 @@ span.chip-topico-noticia { color: var(--texto); }
   /* menu lateral */
   .navegacao {
     inset: 0 auto 0 0; width: 216px; flex-direction: column; justify-content: flex-start; gap: 4px;
-    padding: 96px 14px 24px; border-top: 0; border-right: 1px solid var(--linha);
+    padding: 20px 14px 24px; border-top: 0; border-right: 1px solid var(--linha);
     overflow-y: auto; overscroll-behavior: contain;   /* rola quando a tela é baixa */
   }
   .nav-item {
@@ -1123,6 +1124,10 @@ span.chip-topico-noticia { color: var(--texto); }
   .navegacao .nav-icone .contador { top: -6px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; font-size: 0.65rem; }
   .nav-separado::before { content: ''; position: absolute; top: -8px; left: 14px; right: 14px; border-top: 1px solid var(--linha); }
   .nav-mais { display: none; }
+  /* a marca fica no alto do menu lateral; o cabeçalho da página mostra só o resto, à direita */
+  .navegacao .nav-marca { display: block; flex: none; padding: 10px 14px 26px; }
+  .painel:has(.nav-marca) .topo .marca { display: none; }
+  .painel:has(.nav-marca) .topo .chip-simulacao { margin-left: auto; }
   .nav-item[aria-current=page] { background: var(--verde-fundo); }
   .recado { left: 232px; bottom: 24px; }
 
@@ -1152,7 +1157,8 @@ span.chip-topico-noticia { color: var(--texto); }
 }
 
 @media (min-width: 1024px) and (max-height: 820px) {
-  .navegacao { padding-top: 72px; gap: 2px; }
+  .navegacao { padding-top: 14px; gap: 2px; }
+  .navegacao .nav-marca { padding-bottom: 16px; }
   .nav-item { height: 42px; }
   .nav-separado { margin-top: 10px; }
 }

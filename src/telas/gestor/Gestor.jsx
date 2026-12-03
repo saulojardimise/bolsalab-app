@@ -104,6 +104,7 @@ export default function Gestor({ email }) {
       <main className="conteudo">{conteudo}</main>
 
       <nav className="navegacao" aria-label="Seções do gestor">
+        <div className="nav-marca" aria-hidden="true"><Marca /></div>
         {ABAS.map(([id, rotulo, icone]) => (
           <button key={id} className="nav-item" aria-current={turmaAberta == null && aba === id ? 'page' : undefined}
                   onClick={() => trocarAba(id)}>

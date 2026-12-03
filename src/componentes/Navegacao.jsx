@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Icone from './Icone.jsx';
+import Marca from './Marca.jsx';
 import { mostrarOpcaoInstalar } from '../lib/instalar.js';
 
 // Abas do app. No celular: barra embaixo com as principais e "Mais" para o resto.
@@ -26,6 +27,7 @@ export default function Navegacao({ aba, aoTrocar, aoAbrirExtrato, aoAbrirPerfil
   return (
     <>
       <nav className="navegacao" aria-label="Seções">
+        <div className="nav-marca" aria-hidden="true"><Marca /></div>
         {[...ABAS, ...EXTRAS].map(([id, rotulo]) => (
           <button key={id} className={`nav-item nav-${id} ${EXTRAS.some(([e]) => e === id) ? 'nav-extra' : ''}`}
                   aria-current={aba === id ? 'page' : undefined} onClick={() => aoTrocar(id)}>
