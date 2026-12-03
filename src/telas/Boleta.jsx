@@ -150,7 +150,10 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
       <h2 id="boleta-titulo" className="sr-only">Ordem de {ticker}</h2>
       <div className="abas-boleta" role="tablist" aria-label="Operação">
         <button type="button" role="tab" aria-selected={lado === 'comprar'} onClick={() => trocarLado('comprar')}>Comprar</button>
-        <button type="button" role="tab" aria-selected={lado === 'vender'} onClick={() => trocarLado('vender')}>Vender</button>
+        {/* debênture: só vende quem tem (não há venda a descoberto) */}
+        {!(deb && qtdComprada === 0) && (
+          <button type="button" role="tab" aria-selected={lado === 'vender'} onClick={() => trocarLado('vender')}>Vender</button>
+        )}
       </div>
 
       {opcoes && (

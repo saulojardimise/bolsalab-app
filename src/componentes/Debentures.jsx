@@ -100,7 +100,7 @@ export default function Debentures({ dados, aoEscolher }) {
                 <small className="suave">vence {dataBR(d.vencimento)}</small>
               </span>
             </button>
-            {aberta === d.codigo && <DetalheDebenture d={d} negociavel={negociaveis.has(d.codigo)} aoNegociar={() => aoEscolher?.(d.codigo)} />}
+            {aberta === d.codigo && <DetalheDebenture d={d} negociavel={negociaveis.has(d.codigo)} tem={(dados?.carteira ?? []).find((p) => p.ticker === d.codigo)?.quantidade ?? 0} aoNegociar={() => aoEscolher?.(d.codigo)} />}
           </li>
         ))}
       </ul>
@@ -112,7 +112,7 @@ export default function Debentures({ dados, aoEscolher }) {
   );
 }
 
-function DetalheDebenture({ d, negociavel, aoNegociar }) {
+function DetalheDebenture({ d, negociavel, tem, aoNegociar }) {
   const [historico, setHistorico] = useState(null);
   useEffect(() => {
     let vivo = true;
@@ -141,7 +141,9 @@ function DetalheDebenture({ d, negociavel, aoNegociar }) {
         {d.pu_par != null && ` Hoje ela vale ${Number(d.pu_par).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do valor "no par".`}
       </p>
       {negociavel
-        ? <button type="button" className="botao botao-principal" onClick={aoNegociar}>Comprar ou vender {d.codigo}</button>
+        ? <button type="button" className="botao botao-principal" onClick={aoNegociar}>
+            {tem > 0 ? `Comprar mais ou vender ${d.codigo} (você tem ${tem})` : `Comprar ${d.codigo}`}
+          </button>
         : <p className="nota">No BolsaLab, dá para negociar só as debêntures que pagam juros e devolvem o dinheiro apenas no vencimento (marcadas como "negociável").</p>}
     </div>
   );
