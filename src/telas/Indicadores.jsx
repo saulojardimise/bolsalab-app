@@ -21,13 +21,24 @@ function grande(v) {
 }
 const dlEbitda = (x) => (x < 0 ? 'Caixa líquido' : vezes(x));
 
-// colunas do filtro: [chave, rótulo, formato, sentido do filtro ('max' = até, 'min' = a partir de), é porcentagem]
+// indicadores que dá para filtrar: [chave, rótulo, formato, faixas]
+// cada faixa: [id, rótulo, de (inclusive), até (exclusive)]; null = sem limite
 const FILTROS = [
-  ['pl', 'P/L', vezes, 'max', false, 'P/L até'],
-  ['dy', 'Dividend yield', pct, 'min', true, 'Dividend yield a partir de (%)'],
-  ['roe', 'ROE', pct, 'min', true, 'ROE a partir de (%)'],
-  ['pvp', 'P/VP', vezes, 'max', false, 'P/VP até'],
+  ['pl', 'P/L', vezes, [['0-5', 'Até 5x', 0, 5], ['5-10', 'De 5x a 10x', 5, 10], ['10-15', 'De 10x a 15x', 10, 15],
+                        ['15-25', 'De 15x a 25x', 15, 25], ['25+', 'Acima de 25x', 25, null]]],
+  ['pvp', 'P/VP', vezes, [['0-1', 'Até 1x', 0, 1], ['1-2', 'De 1x a 2x', 1, 2], ['2-3', 'De 2x a 3x', 2, 3], ['3+', 'Acima de 3x', 3, null]]],
+  ['dy', 'Dividend yield', pct, [['0-2', 'Até 2%', 0, 0.02], ['2-5', 'De 2% a 5%', 0.02, 0.05], ['5-8', 'De 5% a 8%', 0.05, 0.08],
+                                 ['8-12', 'De 8% a 12%', 0.08, 0.12], ['12+', 'Acima de 12%', 0.12, null]]],
+  ['roe', 'ROE', pct, [['neg', 'Negativo', null, 0], ['0-10', 'De 0% a 10%', 0, 0.1], ['10-15', 'De 10% a 15%', 0.1, 0.15],
+                       ['15-20', 'De 15% a 20%', 0.15, 0.2], ['20+', 'Acima de 20%', 0.2, null]]],
+  ['margem_liquida', 'Margem líquida', pct, [['neg', 'Negativa', null, 0], ['0-10', 'De 0% a 10%', 0, 0.1],
+                                             ['10-20', 'De 10% a 20%', 0.1, 0.2], ['20+', 'Acima de 20%', 0.2, null]]],
+  ['ev_ebitda', 'EV/EBITDA', vezes, [['0-4', 'Até 4x', 0, 4], ['4-8', 'De 4x a 8x', 4, 8], ['8-12', 'De 8x a 12x', 8, 12], ['12+', 'Acima de 12x', 12, null]]],
+  ['divida_liquida_ebitda', 'Dívida líquida/EBITDA', dlEbitda, [['caixa', 'Caixa líquido (sem dívida líquida)', null, 0],
+                                             ['0-1', 'De 0x a 1x', 0, 1], ['1-2', 'De 1x a 2x', 1, 2], ['2-3', 'De 2x a 3x', 2, 3], ['3+', 'Acima de 3x', 3, null]]],
 ];
+const BUSCA_FILTRO = Object.fromEntries(FILTROS.map((f) => [f[0], f]));
+const COLUNAS = ['pl', 'pvp', 'dy', 'roe'];   // sempre na lista; o indicador escolhido entra junto se não for um destes
 
 // linhas da comparação: [chave, rótulo, formato]
 const COMPARAR = [
@@ -47,11 +58,11 @@ const COMPARAR = [
 ];
 
 const ORDENS = [
-  ['dy', 'Maior dividend yield'], ['pl', 'Menor P/L'], ['roe', 'Maior ROE'],
-  ['pvp', 'Menor P/VP'], ['ticker', 'Código (A a Z)'],
+  ['dy', 'Maior dividend yield'], ['pl', 'Menor P/L'], ['pvp', 'Menor P/VP'], ['roe', 'Maior ROE'],
+  ['margem_liquida', 'Maior margem líquida'], ['ev_ebitda', 'Menor EV/EBITDA'],
+  ['divida_liquida_ebitda', 'Menor dívida líquida/EBITDA'], ['ticker', 'Código (A a Z)'],
 ];
 
-const lerNumero = (t) => (String(t).trim() === '' ? null : Number(String(t).replace(',', '.')));
 
 export default function Indicadores({ dados, aoEscolher }) {
   const [aba, setAba] = useState('filtrar');
@@ -103,51 +114,52 @@ export default function Indicadores({ dados, aoEscolher }) {
 
 function Filtrar({ linhas, aoEscolher }) {
   const [setor, setSetor] = useState('');
-  const [limites, setLimites] = useState({ pl: '', dy: '', roe: '', pvp: '' });
+  const [indicador, setIndicador] = useState('pl');
+  const [faixa, setFaixa] = useState('');
   const [ordem, setOrdem] = useState('dy');
   const setores = useMemo(() => [...new Set(linhas.map((l) => l.setor))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [linhas]);
+  const [, , , faixas] = BUSCA_FILTRO[indicador];
+  const colunas = COLUNAS.includes(indicador) ? COLUNAS : [...COLUNAS, indicador];
 
   const filtradas = useMemo(() => {
+    const f = faixas.find(([id]) => id === faixa);
     const out = linhas.filter((l) => {
       if (setor && l.setor !== setor) return false;
-      for (const [k, , , sentido, ehPct] of FILTROS) {
-        const lim = lerNumero(limites[k]);
-        if (lim == null || Number.isNaN(lim)) continue;
-        const x = l.v[k];
-        if (x == null || !Number.isFinite(x)) return false;      // sem o dado, não passa no filtro
-        const alvo = ehPct ? lim / 100 : lim;
-        if (sentido === 'max' && x > alvo) return false;
-        if (sentido === 'min' && x < alvo) return false;
-      }
-      return true;
+      if (!f) return true;
+      const x = l.v[indicador];
+      if (x == null || !Number.isFinite(x)) return false;    // sem o dado, fica de fora
+      const [, , de, ate] = f;
+      return (de == null || x >= de) && (ate == null || x < ate);
     });
-    const val = (l) => l.v[ordem];
-    const menor = ['pl', 'pvp'].includes(ordem);
+    const menor = ['pl', 'pvp', 'ev_ebitda', 'divida_liquida_ebitda'].includes(ordem);
     return out.sort((a, b) => {
       if (ordem === 'ticker') return a.ticker.localeCompare(b.ticker);
-      const x = val(a); const y = val(b);
+      const x = a.v[ordem]; const y = b.v[ordem];
       if (x == null || !Number.isFinite(x)) return 1;
       if (y == null || !Number.isFinite(y)) return -1;
       return menor ? x - y : y - x;
     });
-  }, [linhas, setor, limites, ordem]);
+  }, [linhas, setor, indicador, faixas, faixa, ordem]);
 
-  const algumFiltro = setor || Object.values(limites).some((x) => String(x).trim() !== '');
+  const algumFiltro = setor || faixa;
 
   return (
     <section aria-label="Filtrar ações por indicador">
       <div className="indicadores-filtros cartao">
-        {FILTROS.map(([k, , , , , rotulo]) => (
-          <label key={k} className="campo-indicador">
-            <span><Termo id={k}>{rotulo}</Termo></span>
-            <input inputMode="decimal" autoComplete="off" placeholder="qualquer"
-                   value={limites[k]} onChange={(e) => setLimites({ ...limites, [k]: e.target.value.replace(/[^\d.,-]/g, '') })} />
-          </label>
-        ))}
+        <div className="campo-indicador">
+          <span><Termo id={indicador}>Indicador</Termo></span>
+          <Seletor rotulo="Indicador" valor={indicador} aoMudar={(v) => { setIndicador(v); setFaixa(''); }}
+                   opcoes={FILTROS.map(([k, r]) => [k, r])} />
+        </div>
+        <div className="campo-indicador">
+          <span>Faixa de valor</span>
+          <Seletor rotulo="Faixa de valor" valor={faixa} aoMudar={setFaixa}
+                   opcoes={[['', 'Qualquer valor'], ...faixas.map(([id, r]) => [id, r])]} />
+        </div>
         <div className="campo-indicador">
           <span>Setor</span>
           <Seletor rotulo="Setor" valor={setor} aoMudar={setSetor}
-                   opcoes={[['', 'Todos os setores'], ...setores.map((s) => [s, s])]} />
+                   opcoes={[['', 'Todos os setores'], ...setores.map((x) => [x, x])]} />
         </div>
         <div className="campo-indicador">
           <span>Ordenar por</span>
@@ -156,20 +168,18 @@ function Filtrar({ linhas, aoEscolher }) {
         <p className="indicadores-contagem">
           <strong>{filtradas.length}</strong> de {linhas.length} ações
           {algumFiltro && (
-            <button type="button" className="link" onClick={() => { setSetor(''); setLimites({ pl: '', dy: '', roe: '', pvp: '' }); }}>
-              Limpar filtros
-            </button>
+            <button type="button" className="link" onClick={() => { setSetor(''); setFaixa(''); }}>Limpar filtros</button>
           )}
         </p>
       </div>
 
       {filtradas.length === 0
-        ? <p className="vazio">Nenhuma ação passa em todos esses filtros. Tente afrouxar algum.</p>
+        ? <p className="vazio">Nenhuma ação nessa faixa{setor ? ' e nesse setor' : ''}. Tente outra faixa.</p>
         : (
-          <div className="cartao tabela-indicadores" role="table" aria-label="Ações filtradas">
+          <div className={`cartao tabela-indicadores ${colunas.length > 4 ? 'tabela-5' : ''}`} role="table" aria-label="Ações filtradas">
             <div className="ti-linha ti-cabecalho" role="row">
               <span role="columnheader">Ação</span>
-              {FILTROS.map(([k, r]) => <span key={k} role="columnheader" className="num">{r}</span>)}
+              {colunas.map((k) => <span key={k} role="columnheader" className="num">{BUSCA_FILTRO[k][1]}</span>)}
             </div>
             {filtradas.map((l) => (
               <button key={l.ticker} type="button" className="ti-linha" role="row" onClick={() => aoEscolher(l.ticker)}>
@@ -177,11 +187,14 @@ function Filtrar({ linhas, aoEscolher }) {
                   <Logo ticker={l.ticker} url={l.logo} tamanho={34} />
                   <span><strong>{l.ticker}</strong><small className="suave">{l.nome}</small></span>
                 </span>
-                {FILTROS.map(([k, r, fmt]) => (
-                  <span key={k} role="cell" className="num" data-rotulo={r}>
-                    {l.v[k] != null && Number.isFinite(l.v[k]) ? fmt(l.v[k]) : '—'}
-                  </span>
-                ))}
+                {colunas.map((k) => {
+                  const [, r, fmt] = BUSCA_FILTRO[k];
+                  return (
+                    <span key={k} role="cell" className={`num ${k === indicador && faixa ? 'ti-destaque' : ''}`} data-rotulo={r}>
+                      {l.v[k] != null && Number.isFinite(l.v[k]) ? fmt(l.v[k]) : '—'}
+                    </span>
+                  );
+                })}
               </button>
             ))}
           </div>

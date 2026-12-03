@@ -1578,9 +1578,14 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
   .ti-linha .num::before { content: attr(data-rotulo) ': '; color: var(--suave); font-size: 0.8rem; }
 }
 @media (min-width: 720px) {
-  .indicadores-filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .indicadores-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ti-linha { grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(80px, 1fr)); }
+  .tabela-5 .ti-linha { grid-template-columns: minmax(0, 1.5fr) repeat(5, minmax(76px, 1fr)); }
 }
+@media (min-width: 1100px) {
+  .indicadores-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.ti-destaque { color: var(--verde-texto); font-weight: 800; }
 .comparar-escolha { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
 .comparar-x { color: var(--suave); font-weight: 700; }
 .tabela-comparar { padding: 4px 0; }
