@@ -37,7 +37,6 @@ export default function Debentures({ dados, aoEscolher }) {
   const [busca, setBusca] = useState('');
   const [indexador, setIndexador] = useState('');
   const [ordem, setOrdem] = useState('emissor');
-  const [soVencimento, setSoVencimento] = useState(false);
   const [aberta, setAberta] = useState(null);
 
   useEffect(() => {
@@ -50,7 +49,7 @@ export default function Debentures({ dados, aoEscolher }) {
     if (!lista) return [];
     const q = tirarAcento(busca.trim());
     const out = lista.filter((d) => (!indexador || d.indexador === indexador)
-      && (!soVencimento || negociaveis.has(d.codigo))
+      && negociaveis.has(d.codigo)   // só as que dá para negociar no BolsaLab
       && (!q || tirarAcento(`${d.codigo} ${d.emissor}`).includes(q)));
     const chave = {
       emissor: (a, b) => a.emissor.localeCompare(b.emissor, 'pt-BR') || a.codigo.localeCompare(b.codigo),
@@ -59,13 +58,14 @@ export default function Debentures({ dados, aoEscolher }) {
       duration: (a, b) => (a.duration ?? 1e9) - (b.duration ?? 1e9),
     }[ordem];
     return out.sort(chave);
-  }, [lista, busca, indexador, ordem, soVencimento, negociaveis]);
+  }, [lista, busca, indexador, ordem, negociaveis]);
 
   if (erro) return <p className="vazio">As debêntures ainda não foram carregadas.</p>;
   if (!lista) return <p className="carregando" aria-busy="true">Carregando debêntures…</p>;
   if (!lista.length) return <p className="vazio">As debêntures ainda não foram carregadas.</p>;
   const dataRef = lista.map((d) => d.data).sort().at(-1);
-  const mostrar = filtradas.slice(0, 80);
+  const mostrar = filtradas;
+  if (!negociaveis.size) return <p className="vazio">Nenhuma debênture disponível para negociar hoje.</p>;
 
   return (
     <section className="secao-mercado debentures" aria-labelledby="titulo-debentures">
@@ -81,12 +81,10 @@ export default function Debentures({ dados, aoEscolher }) {
         </label>
         <Seletor rotulo="Indexador" valor={indexador} aoMudar={setIndexador} opcoes={INDEXADORES_DEB} />
         <Seletor rotulo="Ordenar por" valor={ordem} aoMudar={setOrdem} opcoes={ORDENS_DEB} />
-        <label className="protecao-ligar so-vencimento">
-          <input type="checkbox" checked={soVencimento} onChange={(e) => setSoVencimento(e.target.checked)} />
-          Só as negociáveis (pagam tudo no vencimento)
-        </label>
       </div>
-      <p className="suave contagem-debentures">{filtradas.length} debêntures{filtradas.length > mostrar.length ? ` (mostrando ${mostrar.length}; use a busca para achar outras)` : ''}</p>
+      <p className="suave contagem-debentures">
+        {filtradas.length} {filtradas.length === 1 ? 'debênture' : 'debêntures'} para negociar: as que pagam juros e devolvem o dinheiro só no vencimento.
+      </p>
 
       <ul className="cartao lista-debentures">
         {mostrar.map((d) => (
@@ -94,7 +92,7 @@ export default function Debentures({ dados, aoEscolher }) {
             <button type="button" className="deb-linha" aria-expanded={aberta === d.codigo}
                     onClick={() => setAberta(aberta === d.codigo ? null : d.codigo)}>
               <span className="deb-id">
-                <strong>{d.codigo}{negociaveis.has(d.codigo) && <span className="chip-ordem chip-compra">negociável</span>}</strong>
+                <strong>{d.codigo}</strong>
                 <small className="suave">{d.emissor}</small>
               </span>
               <span className="deb-taxa">
