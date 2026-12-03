@@ -224,10 +224,10 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
                   <small className="dica-campo">{vendidoProt ? 'recompra se o preço subir a este valor' : 'vende se o preço cair a este valor'}</small>
                 </label>
                 <label>
-                  Preço alvo (R$)
+                  Stop gain (R$)
                   <input inputMode="decimal" autoComplete="off" placeholder="opcional"
                          value={gainProt} onChange={(e) => setGainProt(e.target.value.replace(/[^\d.,]/g, ''))} />
-                  <small className="dica-campo">{vendidoProt ? 'stop gain: recompra se o preço cair a este valor' : 'stop gain: vende se o preço subir a este valor'}</small>
+                  <small className="dica-campo">{vendidoProt ? 'recompra se o preço cair a este valor' : 'vende se o preço subir a este valor'}</small>
                 </label>
               </div>
               <label className="campo-validade-stops">
