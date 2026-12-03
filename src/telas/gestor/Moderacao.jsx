@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/index.js';
 import { quando } from '../../lib/noticias.js';
 import Comunidade from '../Comunidade.jsx';
-import Discussoes from '../Discussoes.jsx';
 import TopicoTela from '../TopicoTela.jsx';
 import NovoTopico from '../NovoTopico.jsx';
 import AvisosGestor from './AvisosGestor.jsx';
@@ -18,7 +17,6 @@ const ALVOS = {
 export default function Moderacao({ avisar }) {
   const [denuncias, setDenuncias] = useState(null);
   const [versao, setVersao] = useState(0);
-  const [parte, setParte] = useState('mural');      // mural | discussoes
   const [tela, setTela] = useState(null);           // { tipo: 'topico', id } | { tipo: 'novo', inicial }
   const [erro, setErro] = useState('');
 
@@ -52,7 +50,6 @@ export default function Moderacao({ avisar }) {
       <div className="secao-topo"><h1>Comunidade</h1></div>
       <p className="suave">
         Você pode comentar, responder e apagar qualquer comentário ou resposta (apagar leva junto as respostas a ele).
-        Nas discussões, também pode abrir tópicos, fixar no topo e apagar tópicos.
       </p>
       {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
 
@@ -88,14 +85,7 @@ export default function Moderacao({ avisar }) {
         )}
       </section>
 
-      <div className="chips" role="group" aria-label="Mostrar">
-        <button aria-pressed={parte === 'mural'} onClick={() => setParte('mural')}>Mural de operações</button>
-        <button aria-pressed={parte === 'discussoes'} onClick={() => setParte('discussoes')}>Discussões</button>
-      </div>
-      {parte === 'mural'
-        ? <Comunidade moderar versao={versao} avisar={avisar} />
-        : <Discussoes moderar versao={versao} aoAbrirTopico={(id) => setTela({ tipo: 'topico', id })}
-                      aoNovoTopico={(inicial) => setTela({ tipo: 'novo', inicial })} />}
+      <Comunidade moderar versao={versao} avisar={avisar} />
     </div>
   );
 }

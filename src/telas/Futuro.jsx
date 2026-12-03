@@ -9,7 +9,6 @@ import { PrecoAgora } from '../componentes/Hoje.jsx';
 import { futuroAgora } from '../lib/intradia.js';
 import Periodos from '../componentes/Periodos.jsx';
 import Icone from '../componentes/Icone.jsx';
-import DiscussoesDoAtivo from '../componentes/DiscussoesDoAtivo.jsx';
 import Termo from '../componentes/Termo.jsx';
 
 const dataBR = (iso) => iso && new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR');
@@ -143,9 +142,6 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
         </p>
       </section>
 
-      <div className="ordem-fim">
-        <DiscussoesDoAtivo ativo={ativo} rotulo={ativo === 'WIN' ? 'o mini Ibovespa' : 'o mini dólar'} {...discussoes} />
-      </div>
       </div>
 
       <div className="coluna coluna-b">

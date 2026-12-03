@@ -8,7 +8,6 @@ import Navegacao from '../componentes/Navegacao.jsx';
 import Comunidade from './Comunidade.jsx';
 import Notificacoes from './Notificacoes.jsx';
 import PublicacaoTela from './PublicacaoTela.jsx';
-import Discussoes from './Discussoes.jsx';
 import TopicoTela from './TopicoTela.jsx';
 import NovoTopico from './NovoTopico.jsx';
 import MenuPerfil from '../componentes/MenuPerfil.jsx';
@@ -55,7 +54,6 @@ export default function Painel({ uid }) {
     setAbaEstado(id);
     try { sessionStorage.setItem('bolsalab:aba', id); } catch { /* sem armazenamento */ }
   };
-  const [discussoesBusca, setDiscussoesBusca] = useState('');   // filtro ao abrir "Ver todas"
   const [regrasAbertas, setRegrasAbertas] = useState(false);
   const [sobreposta, setSobreposta] = useState(null);   // { tipo: 'acao', ticker, operacao }
   // tela atual, para o registro de erros (ProtecaoErro)
@@ -258,9 +256,8 @@ export default function Painel({ uid }) {
   const abrirAtivo = (a) => (a === 'WIN' || a === 'WDO' ? abrirFuturo(a) : abrirAcao(a));
   const abrirTopico = (id, destaque = null) => abrir({ tipo: 'topico', id, destaque });
   const novoTopico = (inicial = {}) => abrir({ tipo: 'novo-topico', inicial });
-  const verDiscussoes = (busca = '') => { setDiscussoesBusca(busca); trocarAba('discussoes'); };
   // seção "Discussões sobre X" das páginas de ação e minicontrato
-  const discussoes = { aoAbrirTopico: (id) => abrirTopico(id), aoNovoTopico: novoTopico, aoVerTodas: verDiscussoes };
+  const discussoes = {};   // discussões foram tiradas do app
   const abrirNotificacoes = () => abrir({ tipo: 'notificacoes' });
   const zerarNaoLidas = () => setDados((d) => ({ ...d, naoLidas: 0 }));
   const trocarAba = (id) => {
@@ -359,17 +356,14 @@ export default function Painel({ uid }) {
     conteudo = <Mercado dados={dados} linhas={linhas} aoEscolher={abrirAcao} aoAbrirFuturo={abrirFuturo} />;
   } else if (aba === 'comunidade') {
     conteudo = <Comunidade dados={dados} versao={versao} aoEscolher={abrirAcao} aoAbrirFuturo={abrirFuturo} avisar={setRecado}
-                           aoVerDiscussoes={() => verDiscussoes('')} />;
-  } else if (aba === 'discussoes') {
-    conteudo = <Discussoes key={discussoesBusca} buscaInicial={discussoesBusca} versao={versao}
-                           aoAbrirTopico={(id) => abrirTopico(id)} aoNovoTopico={novoTopico} />;
+ />;
   } else if (aba === 'economia') {
     conteudo = <Economia macro={macro} erro={macro ? '' : erroMacro && 'Os dados de economia ainda não estão disponíveis.'} />;
   } else if (aba === 'indicadores') {
     conteudo = <Indicadores dados={dados} aoEscolher={abrirAcao} />;
   } else if (aba === 'noticias') {
     conteudo = <Noticias dados={dados} aoEscolher={abrirAcao}
-                         aoDiscutir={(n) => novoTopico({ noticia: { id: n.id, titulo: n.titulo, link: n.link } })} />;
+ />;
   } else if (aba === 'carteira') {
     conteudo = <Carteira uid={uid} dados={aoVivo?.dados ?? dados} resumo={aoVivo?.resumo ?? resumo} versao={versao}
                          aoEscolher={abrirAcao} irPara={trocarAba} aoAbrirExtrato={abrirExtrato} aoAbrirFuturo={abrirFuturo}

@@ -8,7 +8,6 @@ import Periodos from '../componentes/Periodos.jsx';
 import Icone from '../componentes/Icone.jsx';
 import Logo from '../componentes/Logo.jsx';
 import Termo from '../componentes/Termo.jsx';
-import DiscussoesDoAtivo from '../componentes/DiscussoesDoAtivo.jsx';
 
 const dataBR = (iso) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '');
 
@@ -96,9 +95,6 @@ export default function Tesouro({ ticker, operacaoInicial, dados, aoVoltar, aoEx
             : <Grafico pontos={pontos} altura={200} rotulo={`Preço do ${t.nome}`} />}
           <Periodos valor={periodo} aoTrocar={setPeriodo} desde={historico?.[0]?.data} />
         </section>
-        <div className="ordem-fim">
-          <DiscussoesDoAtivo ativo={ticker} {...discussoes} />
-        </div>
       </div>
 
       <div className="coluna coluna-b">

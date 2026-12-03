@@ -15,7 +15,6 @@ import Logo from '../componentes/Logo.jsx';
 import Boleta from './Boleta.jsx';
 import Termo from '../componentes/Termo.jsx';
 import { unidade } from '../lib/etf.js';
-import DiscussoesDoAtivo from '../componentes/DiscussoesDoAtivo.jsx';
 
 // Página de uma ação: preço, gráfico, informações do dia e boleta.
 // Resultado da venda a descoberto em % do valor vendido (sem custos, como nas ações compradas)
@@ -127,9 +126,6 @@ export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecu
         <SobreEmpresa ticker={ticker} />
         <Fundamentos ticker={ticker} preco={empresa.preco} />
         <ProventosAtivo ticker={ticker} />
-        <div className="ordem-fim">
-          <DiscussoesDoAtivo ativo={ticker} {...discussoes} />
-        </div>
         </div>
 
         <div className="coluna coluna-b">

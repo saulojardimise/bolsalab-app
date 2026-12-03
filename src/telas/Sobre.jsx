@@ -66,7 +66,7 @@ export default function Sobre({ aoVoltar }) {
         <h2 id="titulo-como">Como é usado nas aulas</h2>
         <ul className="sobre-lista">
           <li>Cada turma tem um grupo e um ranking próprio.</li>
-          <li>As operações aparecem na comunidade, onde os alunos reagem, comentam e abrem discussões.</li>
+          <li>As operações aparecem na comunidade, onde os alunos reagem e comentam.</li>
           <li>Os termos técnicos têm explicação no próprio app: é só tocar no <strong>?</strong>.</li>
           <li>O professor acompanha a turma, publica avisos e registra os eventos das empresas, como troca de código e desdobramento de ações.</li>
         </ul>

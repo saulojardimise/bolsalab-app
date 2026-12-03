@@ -13,7 +13,6 @@ const ABAS = [
 ];
 // no celular ficam dentro do "Mais"; no PC aparecem no menu lateral
 const EXTRAS = [
-  ['discussoes', 'Discussões', 'Tópicos sobre ações, minicontratos e notícias'],
   ['noticias', 'Notícias', 'Manchetes do dia e fatos relevantes'],
   ['economia', 'Economia', 'Selic, inflação, dólar, PIB e o que o mercado espera'],
   ['indicadores', 'Indicadores', 'Filtrar ações por P/L, dividendos, ROE e P/VP, e comparar duas'],
