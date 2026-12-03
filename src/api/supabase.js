@@ -483,6 +483,28 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       return data ?? [];
     },
     // indicadores fundamentalistas de uma ação (coleta semanal da brapi)
+    // todas as ações de uma vez (tela de indicadores): só as partes usadas nas contas
+    async fundamentosTodos() {
+      const { data, error } = await supabase.from('fundamentos')
+        .select('ticker, atualizado_em, estatisticas:dados->estatisticas, quote:dados->quote, balanco:dados->balanco, dre:dados->dre')
+        .limit(1000);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((f) => ({ ticker: f.ticker, atualizado_em: f.atualizado_em,
+        dados: { estatisticas: f.estatisticas, quote: f.quote, balanco: f.balanco, dre: f.dre } }));
+    },
+    // soma dos proventos por ação nos últimos 12 meses, por ticker (dividend yield)
+    async proventos12m() {
+      const desde = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+      const soma = {};
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await supabase.from('proventos').select('ticker, valor_por_acao')
+          .gte('data_com', desde).order('id').range(de, de + 999);
+        if (error) throw new Error(error.message);
+        for (const p of data ?? []) soma[p.ticker] = (soma[p.ticker] ?? 0) + Number(p.valor_por_acao);
+        if (!data || data.length < 1000) break;
+      }
+      return soma;
+    },
     async fundamentos(ticker) {
       const { data, error } = await supabase.from('fundamentos').select('dados, atualizado_em').eq('ticker', ticker).maybeSingle();
       if (error) return null;

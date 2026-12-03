@@ -550,6 +550,26 @@ export function criarApiDemo() {
       await atraso(800);
       return { etapas: { [ticker]: { cadastro: `ok: ${ticker}, R$ 7,85`, historico: 'ok: 247 dias novos', fundamentos: 'ok (com Sobre a empresa)', proventos: 'ok: 4 do último ano' } } };
     },
+    // demonstração: os mesmos fundamentos com variações por ação, para o filtro ter o que mostrar
+    async fundamentosTodos() {
+      await atraso();
+      const base = (await this.fundamentos('PETR4')).dados;
+      const acoes = Object.keys(estado.precos).filter((t) => /^[A-Z]{4}[0-9]$/.test(t));
+      return acoes.map((t) => {
+        const h = [...t].reduce((s2, c) => (s2 * 31 + c.charCodeAt(0)) % 997, 7);
+        const f = (k) => 0.4 + ((h * (k + 3)) % 97) / 60;   // entre 0,4 e 2,0
+        const preco = estado.precos[t].preco;
+        return { ticker: t, atualizado_em: new Date().toISOString(), dados: {
+          quote: { preco, marketCap: base.quote.marketCap * f(1) / 3 },
+          estatisticas: { ...base.estatisticas, trailingEps: preco / (4 + 14 * (f(2) - 0.4)), bookValue: preco / (0.6 + 1.5 * (f(3) - 0.4)),
+            profitMargins: base.estatisticas.profitMargins * f(4) * 0.6, dividendYield: 0.012 + 0.09 * (f(5) - 0.4) / 1.6,
+            enterpriseToEbitda: 2 + 6 * (f(6) - 0.4), beta: 0.5 + (f(7) - 0.4) * 0.6 },
+          balanco: { ...base.balanco, loansAndFinancing: base.balanco.loansAndFinancing * f(8), longTermLoansAndFinancing: base.balanco.longTermLoansAndFinancing * f(9) / 2 },
+          dre: { ...base.dre, cleanEbitda: base.dre.cleanEbitda * f(10) },
+        } };
+      });
+    },
+    async proventos12m() { await atraso(); return {}; },
     async fundamentos(ticker) {
       await atraso();
       if (['BOVA11', 'IVVB11'].includes(ticker)) return null;

@@ -1,3 +1,4 @@
+import Indicadores from './Indicadores.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/index.js';
 import { resumoCarteira } from '../lib/regras.js';
@@ -364,6 +365,8 @@ export default function Painel({ uid }) {
                            aoAbrirTopico={(id) => abrirTopico(id)} aoNovoTopico={novoTopico} />;
   } else if (aba === 'economia') {
     conteudo = <Economia macro={macro} erro={macro ? '' : erroMacro && 'Os dados de economia ainda não estão disponíveis.'} />;
+  } else if (aba === 'indicadores') {
+    conteudo = <Indicadores dados={dados} aoEscolher={abrirAcao} />;
   } else if (aba === 'noticias') {
     conteudo = <Noticias dados={dados} aoEscolher={abrirAcao}
                          aoDiscutir={(n) => novoTopico({ noticia: { id: n.id, titulo: n.titulo, link: n.link } })} />;

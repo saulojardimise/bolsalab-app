@@ -1551,3 +1551,42 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .seletor-lista li { padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 0.95rem; }
 .seletor-lista li:hover, .seletor-lista li:focus { background: var(--fundo); outline: none; }
 .seletor-lista li[aria-selected=true] { background: var(--verde-fundo); color: var(--verde-texto); font-weight: 700; }
+
+/* -------------------------------------------------------- indicadores (filtro e comparação) */
+.indicadores { display: grid; gap: 16px; }
+.indicadores-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.campo-indicador { display: grid; gap: 6px; align-content: start; font-size: 0.88rem; font-weight: 650; color: var(--marinho); }
+.campo-indicador input { min-height: 46px; padding: 0 12px; border: 1.5px solid var(--linha); border-radius: var(--raio); font: inherit; font-weight: 500; background: var(--cartao); color: var(--texto); }
+.campo-indicador .seletor-botao { min-height: 46px; font-weight: 500; }
+.indicadores-contagem { grid-column: 1 / -1; margin: 0; display: flex; gap: 12px; align-items: center; color: var(--suave); }
+.indicadores-contagem strong { color: var(--marinho); }
+.tabela-indicadores { padding: 4px 0; display: grid; }
+.ti-linha { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(64px, auto)); gap: 4px 12px; align-items: center;
+  padding: 10px 16px; border: 0; border-top: 1px solid var(--linha); background: none; text-align: left; font: inherit; color: inherit; width: 100%; cursor: pointer; }
+.ti-linha:first-child { border-top: 0; }
+.ti-cabecalho { cursor: default; font-size: 0.8rem; color: var(--suave); font-weight: 650; }
+.ti-linha .num { text-align: right; }
+.ti-acao { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ti-acao > span { display: grid; min-width: 0; }
+.ti-acao small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* no celular: 2 indicadores por linha, com o nome em cima */
+@media (max-width: 719px) {
+  .ti-linha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ti-linha .ti-acao { grid-column: 1 / -1; }
+  .ti-cabecalho { display: none; }
+  .ti-linha .num { text-align: left; font-size: 0.92rem; }
+  .ti-linha .num::before { content: attr(data-rotulo) ': '; color: var(--suave); font-size: 0.8rem; }
+}
+@media (min-width: 720px) {
+  .indicadores-filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ti-linha { grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(80px, 1fr)); }
+}
+.comparar-escolha { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.comparar-x { color: var(--suave); font-weight: 700; }
+.tabela-comparar { padding: 4px 0; }
+.tc-linha { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 10px 16px; border-top: 1px solid var(--linha); align-items: center; }
+.tc-linha:first-child { border-top: 0; }
+.tc-linha [role=cell] { text-align: right; font-weight: 650; color: var(--marinho); }
+.tc-linha [role=rowheader] { color: var(--suave); font-size: 0.92rem; }
+.tc-cabecalho .tc-ativo { text-align: right; }
+.tc-ativo .link { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--marinho); background: none; border: 0; cursor: pointer; padding: 0; }
