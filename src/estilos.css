@@ -1134,7 +1134,9 @@ span.chip-topico-noticia { color: var(--texto); }
   .pilha-dupla { grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); column-gap: 24px; align-items: start; }
   .pilha-dupla > :not(.coluna) { grid-column: 1 / -1; }
   .coluna { display: grid; gap: 18px; align-content: start; min-width: 0; }
-  .coluna-b:has(.boleta) { position: sticky; top: 16px; }
+  /* boleta fixa ao lado; se for mais alta que a tela, rola por dentro */
+  .coluna-b:has(.boleta) { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto;
+                           overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
   .ordem-fim { order: 0; }
 
   /* listas em duas colunas: ações do mercado e notícias */

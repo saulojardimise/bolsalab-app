@@ -312,14 +312,15 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
 }
 
 // Prévia da ordem limitada / stop (o banco confere de novo ao cadastrar).
-function previaPendente({ tipo, quantidade, preco, ultimo, saldoLivre, corretagem, qtdComprada, qtdVendida, pendentes, ticker, un }) {
+function previaPendente({ tipo, quantidade, preco, ultimo, saldoLivre, corretagem: corretagemOrdem, qtdComprada, qtdVendida, pendentes, ticker, un }) {
   const q = quantidade;
   const bruto = r2(q * preco);
+  const corretagem = bruto > 0 ? corretagemOrdem : 0;   // sem preço ou quantidade, a prévia fica zerada
   let erro = null;
   let linhas;
   let maximo;
   if (tipo === 'compra_limitada') {
-    maximo = preco > 0 ? Math.max(0, Math.floor((saldoLivre - corretagem) / preco)) : 0;
+    maximo = preco > 0 ? Math.max(0, Math.floor((saldoLivre - corretagemOrdem) / preco)) : 0;
     linhas = [
       { rotulo: `Valor ${un.startsWith('BDR') ? 'dos' : 'das'} ${un} no limite`, valor: bruto },
       { rotulo: 'Corretagem', valor: corretagem },
