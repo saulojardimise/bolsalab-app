@@ -14,6 +14,7 @@ const precoBR = (v) => (v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigit
 // "47,5" ou "47.50" -> 47.5
 const lerPreco = (t) => Number(String(t).replace(/\./g, (m, i, x) => (x.includes(',') ? '' : m)).replace(',', '.')) || 0;
 const VALIDADES = [['proximo', 'Próximo pregão'], ['7', 'Até 7 dias'], ['30', 'Até 30 dias']];
+const VALIDADES_STOPS = [['0', 'Só no próximo pregão'], ['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias']];
 
 // Boleta da página da ação.
 // Duas abas (Comprar / Vender) e, dentro delas, a forma da operação:
@@ -45,6 +46,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   const [protecao, setProtecao] = useState(false);
   const [stopProt, setStopProt] = useState('');
   const [gainProt, setGainProt] = useState('');
+  const [validadeProt, setValidadeProt] = useState('30');
   const recarregarPendentes = () => api.ordensPendentes?.().then(setPendentes).catch(() => {});
   useEffect(() => { recarregarPendentes(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,7 +101,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     if (!podeEnviar) return;
     setEnviando(true); setErroServidor('');
     try {
-      const prot = comProtecao ? { stop: stopP || null, gain: gainP || null } : { stop: null, gain: null };
+      const prot = comProtecao ? { stop: stopP || null, gain: gainP || null, validadeStops: Number(validadeProt) } : { stop: null, gain: null };
       const textoProt = comProtecao ? ` com ${[prot.stop && 'stop loss', prot.gain && 'stop gain'].filter(Boolean).join(' e ')}` : '';
       if (tipoPendente) {
         const val = validade === 'proximo' ? null : diasAtras(-Number(validade));
@@ -216,20 +218,28 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
             <>
               <div className="campos-ordem">
                 <label>
-                  {vendidoProt ? 'Stop loss: recompra se subir a (R$)' : 'Stop loss: vende se cair a (R$)'}
+                  Stop loss (R$)
                   <input inputMode="decimal" autoComplete="off" placeholder="opcional"
                          value={stopProt} onChange={(e) => setStopProt(e.target.value.replace(/[^\d.,]/g, ''))} />
+                  <small className="dica-campo">{vendidoProt ? 'recompra se o preço subir a este valor' : 'vende se o preço cair a este valor'}</small>
                 </label>
                 <label>
-                  {vendidoProt ? 'Stop gain: recompra se cair a (R$)' : 'Stop gain: vende se subir a (R$)'}
+                  Preço alvo (R$)
                   <input inputMode="decimal" autoComplete="off" placeholder="opcional"
                          value={gainProt} onChange={(e) => setGainProt(e.target.value.replace(/[^\d.,]/g, ''))} />
+                  <small className="dica-campo">{vendidoProt ? 'stop gain: recompra se o preço cair a este valor' : 'stop gain: vende se o preço subir a este valor'}</small>
                 </label>
               </div>
+              <label className="campo-validade-stops">
+                Validade dos stops
+                <select value={validadeProt} onChange={(e) => setValidadeProt(e.target.value)}>
+                  {VALIDADES_STOPS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                </select>
+              </label>
               <p className="nota">
                 {tipoPendente === 'compra_limitada'
-                  ? 'Os stops passam a valer quando a compra executar, já no mesmo pregão, e duram 30 dias. '
-                  : 'Os stops passam a valer no próximo pregão e duram 30 dias. '}
+                  ? 'Os stops passam a valer quando a compra executar, já no mesmo pregão; a validade conta a partir daí. '
+                  : 'Os stops passam a valer no próximo pregão. '}
                 Quando um executar, o outro é cancelado.
                 {comProtecao && refProt > 0 && quantidade > 0 && (stopP > 0 || gainP > 0) && !erroProt && (
                   <> {resumoProtecao({ vendido: vendidoProt, ref: refProt, stop: stopP, gain: gainP, quantidade })}</>

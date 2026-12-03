@@ -276,8 +276,8 @@ export function criarApiDemo() {
     if (stop && (vend ? stop <= ref : stop >= ref)) throw new Error(vend ? 'No vendido, o stop loss precisa ficar acima do preço.' : 'O stop loss precisa ficar abaixo do preço.');
     if (gain && (vend ? gain >= ref : gain <= ref)) throw new Error(vend ? 'No vendido, o stop gain precisa ficar abaixo do preço.' : 'O stop gain precisa ficar acima do preço.');
   };
-  const criarProtecaoDemo = (ticker, vend, q, stop, gain, mae, situacao) => {
-    const validade = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const criarProtecaoDemo = (ticker, vend, q, stop, gain, mae, situacao, dias = 30) => {
+    const validade = new Date(Date.now() + Math.max(1, Number(dias)) * 864e5).toISOString().slice(0, 10);
     const criadas = [];
     if (stop) criadas.push(novaPendente({ ticker, tipo: vend ? 'recompra_stop' : 'stop_loss', quantidade: q, preco_alvo: r2(stop), validade, situacao, mae_id: mae }));
     if (gain) criadas.push(novaPendente({ ticker, tipo: vend ? 'recompra_limitada' : 'venda_limitada', quantidade: q, preco_alvo: r2(gain), validade, situacao, mae_id: mae }));
@@ -653,7 +653,7 @@ export function criarApiDemo() {
       await atraso();
       return [...estado.pendentes].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
     },
-    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null, stop = null, gain = null }) {
+    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null, stop = null, gain = null, validadeStops = 30 }) {
       await atraso(400);
       if (!(await this.negociacaoLiberada())) {
         throw new Error('Ordens limitadas e stops só podem ser cadastrados com a bolsa fechada: dias úteis das 19h às 9h, e o dia todo nos fins de semana e feriados.');
@@ -689,14 +689,14 @@ export function criarApiDemo() {
       }
       const ordem = novaPendente({ ticker, tipo, quantidade: q, preco_alvo: p, corretagem,
                                    validade: validade ?? new Date(Date.now() + 864e5).toISOString().slice(0, 10) });
-      if (tipo === 'compra_limitada') criarProtecaoDemo(ticker, false, q, stop, gain, ordem.id, 'aguardando');
+      if (tipo === 'compra_limitada') criarProtecaoDemo(ticker, false, q, stop, gain, ordem.id, 'aguardando', validadeStops);
       return ordem;
     },
-    async executarOrdemComProtecao({ ticker, tipo, quantidade, stop = null, gain = null }) {
+    async executarOrdemComProtecao({ ticker, tipo, quantidade, stop = null, gain = null, validadeStops = 30 }) {
       const vend = tipo === 'venda_descoberto';
       conferirProtecaoDemo(vend, precoDe(ticker), stop, gain);
       const r = await this.executarOrdem(ticker, tipo, quantidade);
-      criarProtecaoDemo(ticker, vend, Math.floor(Number(quantidade)), stop, gain, null, 'aberta');
+      criarProtecaoDemo(ticker, vend, Math.floor(Number(quantidade)), stop, gain, null, 'aberta', validadeStops);
       return r;
     },
     async cancelarOrdemPendente(id) {
