@@ -396,9 +396,17 @@ export function criarApi(supabase, { urlRetorno } = {}) {
         .order('criado_em', { ascending: false }).limit(limite));
     },
     // tipo: 'compra_limitada' | 'venda_limitada' | 'stop_loss'; validade 'AAAA-MM-DD' (null = próximo pregão)
-    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null }) {
+    // stop / gain: proteção que nasce quando a compra limitada executar
+    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null, stop = null, gain = null }) {
       return checar(await supabase.rpc('criar_ordem_pendente', {
         p_ticker: ticker, p_tipo: tipo, p_quantidade: quantidade, p_preco: preco, p_validade: validade,
+        p_stop: stop, p_gain: gain,
+      }));
+    },
+    // compra a mercado ou venda a descoberto já com stop loss e/ou stop gain ligados
+    async executarOrdemComProtecao({ ticker, tipo, quantidade, stop = null, gain = null }) {
+      return checar(await supabase.rpc('executar_ordem_com_protecao', {
+        p_ticker: ticker, p_tipo: tipo, p_quantidade: quantidade, p_stop: stop, p_gain: gain,
       }));
     },
     async cancelarOrdemPendente(id) {

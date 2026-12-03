@@ -41,6 +41,10 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   const [alvo, setAlvo] = useState('');
   const [validade, setValidade] = useState('proximo');
   const [pendentes, setPendentes] = useState([]);
+  // proteção junto com a compra / venda a descoberto
+  const [protecao, setProtecao] = useState(false);
+  const [stopProt, setStopProt] = useState('');
+  const [gainProt, setGainProt] = useState('');
   const recarregarPendentes = () => api.ordensPendentes?.().then(setPendentes).catch(() => {});
   useEffect(() => { recarregarPendentes(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -53,19 +57,33 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     qtdComprada, vendida, exposicao, etf, ticker,
   });
 
-  // ordem limitada / stop: só na compra comum e na venda das minhas (nada de Tesouro)
-  const aceitaPendente = empresa.tipo !== 'tesouro' && (tipo === 'compra' || tipo === 'venda');
+  // ordem que espera o preço: compra limitada; stop gain / stop loss das minhas; stops da recompra (nada de Tesouro)
+  const semTesouro = empresa.tipo !== 'tesouro';
+  const aceitaPendente = semTesouro && (tipo === 'compra' || tipo === 'venda' || (tipo === 'recompra' && vendida));
   const tipoPendente = !aceitaPendente || execucao === 'mercado' ? null
-    : tipo === 'compra' ? 'compra_limitada' : execucao === 'stop' ? 'stop_loss' : 'venda_limitada';
+    : tipo === 'compra' ? 'compra_limitada'
+    : tipo === 'venda' ? (execucao === 'stop' ? 'stop_loss' : 'venda_limitada')
+    : (execucao === 'stop' ? 'recompra_stop' : 'recompra_limitada');
   const precoAlvo = r2(lerPreco(alvo));
-  const p = tipoPendente ? previaPendente({
+  // proteção (stop loss e stop gain ligados) junto com a compra ou a venda a descoberto
+  const aceitaProtecao = semTesouro && (tipo === 'compra' || tipo === 'venda_descoberto');
+  const comProtecao = aceitaProtecao && protecao;
+  const vendidoProt = tipo === 'venda_descoberto';
+  const refProt = tipoPendente === 'compra_limitada' ? precoAlvo : Number(empresa.preco);
+  const stopP = comProtecao ? r2(lerPreco(stopProt)) : 0;
+  const gainP = comProtecao ? r2(lerPreco(gainProt)) : 0;
+  const erroProt = comProtecao ? conferirProtecao({ vendido: vendidoProt, ref: refProt, stop: stopP, gain: gainP,
+    refNome: tipoPendente === 'compra_limitada' ? 'preço limite' : 'preço da operação' }) : null;
+  const pBase = tipoPendente ? previaPendente({
     tipo: tipoPendente, quantidade, preco: precoAlvo, ultimo: Number(empresa.preco), saldoLivre,
-    corretagem: Number(dados.config.corretagem), qtdComprada, pendentes, ticker, un,
+    corretagem: Number(dados.config.corretagem), qtdComprada, qtdVendida: vendida?.quantidade ?? 0, pendentes, ticker, un,
   }) : pMercado;
+  const p = { ...pBase, erro: pBase.erro || erroProt };
 
   const suspensa = empresa.situacao === 'suspensa';
   const fechada = !dados.liberada || dados.config.negociacao_pausada || suspensa;
-  const podeEnviar = !fechada && quantidade > 0 && !p.erro && !enviando && (!tipoPendente || precoAlvo > 0);
+  const podeEnviar = !fechada && quantidade > 0 && !p.erro && !enviando && (!tipoPendente || precoAlvo > 0)
+    && (!comProtecao || stopP > 0 || gainP > 0);
 
   function trocarLado(novo) {
     setLado(novo);
@@ -73,7 +91,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     const t = novo === 'comprar' ? 'compra' : qtdComprada > 0 ? 'venda' : 'venda_descoberto';
     setTipo(t);
     setQtd(qtdPadrao(t));
-    setExecucao('mercado'); setAlvo('');
+    setExecucao('mercado'); setAlvo(''); setProtecao(false); setStopProt(''); setGainProt('');
   }
 
   async function confirmar(e) {
@@ -81,17 +99,21 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     if (!podeEnviar) return;
     setEnviando(true); setErroServidor('');
     try {
+      const prot = comProtecao ? { stop: stopP || null, gain: gainP || null } : { stop: null, gain: null };
+      const textoProt = comProtecao ? ` com ${[prot.stop && 'stop loss', prot.gain && 'stop gain'].filter(Boolean).join(' e ')}` : '';
       if (tipoPendente) {
         const val = validade === 'proximo' ? null : diasAtras(-Number(validade));
-        await api.criarOrdemPendente({ ticker, tipo: tipoPendente, quantidade, preco: precoAlvo, validade: val });
-        setQtd(''); setAlvo('');
+        await api.criarOrdemPendente({ ticker, tipo: tipoPendente, quantidade, preco: precoAlvo, validade: val, ...prot });
+        setQtd(''); setAlvo(''); setStopProt(''); setGainProt('');
         await recarregarPendentes();
-        await aoExecutar(`${TIPOS_PENDENTE[tipoPendente].rotulo} de ${numero(quantidade)} ${ticker} cadastrada.`);
+        await aoExecutar(`${TIPOS_PENDENTE[tipoPendente].rotulo} de ${numero(quantidade)} ${ticker} cadastrada${textoProt}.`);
         return;
       }
-      await api.executarOrdem(ticker, tipo, quantidade);
-      setQtd('');
-      await aoExecutar(`${TIPOS[tipo].feito} de ${numero(quantidade)} ${ticker} executada.`);
+      if (comProtecao) await api.executarOrdemComProtecao({ ticker, tipo, quantidade, ...prot });
+      else await api.executarOrdem(ticker, tipo, quantidade);
+      setQtd(''); setStopProt(''); setGainProt('');
+      if (comProtecao) await recarregarPendentes();
+      await aoExecutar(`${TIPOS[tipo].feito} de ${numero(quantidade)} ${ticker} executada${textoProt}.`);
     } catch (err) {
       setErroServidor(err.message);
     } finally {
@@ -106,12 +128,12 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   const total = p.linhas.find((l) => l.destaque);
   const vende = tipo === 'venda' || tipo === 'venda_descoberto';
   const verbo = tipoPendente
-    ? { compra_limitada: 'Cadastrar compra limitada', venda_limitada: 'Cadastrar venda limitada', stop_loss: 'Cadastrar stop loss' }[tipoPendente]
+    ? `Cadastrar ${TIPOS_PENDENTE[tipoPendente].rotulo.toLowerCase()}`
     : { compra: 'Comprar', recompra: 'Recomprar', venda: 'Vender', venda_descoberto: 'Vender a descoberto' }[tipo];
-  const execucoes = tipo === 'compra'
-    ? [['mercado', 'A mercado'], ['limitada', 'Limitada']]
-    : [['mercado', 'A mercado'], ['limitada', 'Limitada'], ['stop', 'Stop loss']];
-  const pendentesDaqui = pendentes.filter((o) => o.ticker === ticker && o.situacao === 'aberta');
+  const execucoes = tipo === 'compra' ? [['mercado', 'A mercado'], ['limitada', 'Limitada']]
+    : tipo === 'venda' ? [['mercado', 'A mercado'], ['gain', 'Stop gain'], ['stop', 'Stop loss']]
+    : [['mercado', 'A mercado'], ['stop', 'Stop loss'], ['gain', 'Stop gain']];
+  const pendentesDaqui = pendentes.filter((o) => o.ticker === ticker && ['aberta', 'aguardando'].includes(o.situacao));
   async function cancelarPendente(o) {
     await api.cancelarOrdemPendente(o.id);
     await recarregarPendentes();
@@ -132,7 +154,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
           {opcoes.map(([id, rotulo, desativada]) => (
             <label key={id} className={`forma ${tipo === id ? 'ativa' : ''} ${desativada ? 'desativada' : ''}`}>
               <input type="radio" name="forma" value={id} checked={tipo === id} disabled={desativada}
-                     onChange={() => { setTipo(id); setQtd(qtdPadrao(id)); setErroServidor(''); }} />
+                     onChange={() => { setTipo(id); setQtd(qtdPadrao(id)); setErroServidor(''); setExecucao('mercado'); setAlvo(''); setProtecao(false); }} />
               {rotulo}
               {id === 'venda_descoberto' && <Termo id="venda_descoberto" />}
               {id === 'recompra' && <Termo id="recompra" />}
@@ -151,6 +173,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
               {rotulo}
               {id === 'limitada' && <Termo id="ordem_limitada" />}
               {id === 'stop' && <Termo id="stop_loss" />}
+              {id === 'gain' && <Termo id="stop_gain" />}
             </label>
           ))}
         </fieldset>
@@ -159,7 +182,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
       {tipoPendente && (
         <div className="campos-ordem">
           <label>
-            {tipoPendente === 'stop_loss' ? 'Preço do stop (R$)' : 'Preço limite (R$)'}
+            {tipoPendente === 'compra_limitada' ? 'Preço limite (R$)' : tipoPendente.includes('stop') ? 'Preço do stop (R$)' : 'Preço do alvo (R$)'}
             <input inputMode="decimal" autoComplete="off" placeholder={precoBR(Number(empresa.preco))}
                    value={alvo} onChange={(e) => setAlvo(e.target.value.replace(/[^\d.,]/g, ''))} />
           </label>
@@ -183,6 +206,40 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
         <button type="button" className="botao-passo" onClick={() => ajustar(1)} aria-label="Aumentar">+</button>
       </div>
 
+      {aceitaProtecao && (
+        <div className="protecao">
+          <label className="protecao-ligar">
+            <input type="checkbox" checked={protecao} onChange={(e) => { setProtecao(e.target.checked); setErroServidor(''); }} />
+            Incluir <Termo id="stop_loss">stop loss</Termo> e <Termo id="stop_gain">stop gain</Termo>
+          </label>
+          {protecao && (
+            <>
+              <div className="campos-ordem">
+                <label>
+                  {vendidoProt ? 'Stop loss: recompra se subir a (R$)' : 'Stop loss: vende se cair a (R$)'}
+                  <input inputMode="decimal" autoComplete="off" placeholder="opcional"
+                         value={stopProt} onChange={(e) => setStopProt(e.target.value.replace(/[^\d.,]/g, ''))} />
+                </label>
+                <label>
+                  {vendidoProt ? 'Stop gain: recompra se cair a (R$)' : 'Stop gain: vende se subir a (R$)'}
+                  <input inputMode="decimal" autoComplete="off" placeholder="opcional"
+                         value={gainProt} onChange={(e) => setGainProt(e.target.value.replace(/[^\d.,]/g, ''))} />
+                </label>
+              </div>
+              <p className="nota">
+                {tipoPendente === 'compra_limitada'
+                  ? 'Os stops passam a valer quando a compra executar, já no mesmo pregão, e duram 30 dias. '
+                  : 'Os stops passam a valer no próximo pregão e duram 30 dias. '}
+                Quando um executar, o outro é cancelado.
+                {comProtecao && refProt > 0 && quantidade > 0 && (stopP > 0 || gainP > 0) && !erroProt && (
+                  <> {resumoProtecao({ vendido: vendidoProt, ref: refProt, stop: stopP, gain: gainP, quantidade })}</>
+                )}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="boleta-totais">
         <div>
           <span className="suave">{tipoPendente ? 'Último preço' : <>Preço por {unidade(etf, 1, ticker)} (<Termo id="fechamento">fechamento</Termo>)</>}</span>
@@ -203,8 +260,10 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
       {tipoPendente && (
         <p className="nota">
           {tipoPendente === 'compra_limitada' && <>Compra se o preço chegar ao limite ou abaixo, pelo preço limite. O valor fica <Termo id="saldo_reservado">reservado</Termo> até a ordem ser executada, cancelada ou vencer.</>}
-          {tipoPendente === 'venda_limitada' && 'Vende se o preço chegar ao limite ou acima, pelo preço limite.'}
+          {tipoPendente === 'venda_limitada' && 'Vende se o preço subir ao alvo ou acima, pelo preço do alvo.'}
           {tipoPendente === 'stop_loss' && 'Vende se o preço cair ao stop ou abaixo. A venda sai pelo preço do momento, que pode ficar abaixo do stop se a ação cair rápido ou já abrir mais baixa.'}
+          {tipoPendente === 'recompra_stop' && 'Recompra se o preço subir ao stop ou acima, para limitar o prejuízo. A recompra sai pelo preço do momento, que pode ficar acima do stop se a ação subir rápido ou já abrir mais alta.'}
+          {tipoPendente === 'recompra_limitada' && 'Recompra se o preço cair ao alvo ou abaixo, pelo preço do alvo, e garante o lucro da venda a descoberto.'}
           {' '}A ordem fica travada durante o pregão: cadastrar e cancelar só das 19h às 9h. O BolsaLab confere os preços de hora em hora e, depois do fechamento, pela mínima e máxima do dia.
         </p>
       )}
@@ -253,7 +312,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
 }
 
 // Prévia da ordem limitada / stop (o banco confere de novo ao cadastrar).
-function previaPendente({ tipo, quantidade, preco, ultimo, saldoLivre, corretagem, qtdComprada, pendentes, ticker, un }) {
+function previaPendente({ tipo, quantidade, preco, ultimo, saldoLivre, corretagem, qtdComprada, qtdVendida, pendentes, ticker, un }) {
   const q = quantidade;
   const bruto = r2(q * preco);
   let erro = null;
@@ -268,22 +327,67 @@ function previaPendente({ tipo, quantidade, preco, ultimo, saldoLivre, corretage
     ];
     if (q > 0 && preco > 0 && bruto + corretagem > saldoLivre) erro = 'Saldo disponível insuficiente para esta quantidade.';
   } else {
+    const recompra = tipo.startsWith('recompra');
+    const tem = recompra ? qtdVendida : qtdComprada;
     const usadas = pendentes.filter((o) => o.situacao === 'aberta' && o.ticker === ticker && o.tipo === tipo)
       .reduce((s, o) => s + o.quantidade, 0);
-    maximo = Math.max(0, qtdComprada - usadas);
-    linhas = [
-      { rotulo: tipo === 'stop_loss' ? 'Valor no preço do stop' : `Valor ${un.startsWith('BDR') ? 'dos' : 'das'} ${un} no limite`, valor: bruto },
+    maximo = Math.max(0, tem - usadas);
+    const noPreco = tipo.includes('stop') ? 'Valor no preço do stop' : 'Valor no preço do alvo';
+    linhas = recompra ? [
+      { rotulo: noPreco, valor: bruto },
+      { rotulo: 'Corretagem', valor: corretagem },
+      { rotulo: 'Custo da recompra se executar', valor: bruto + corretagem, destaque: true },
+    ] : [
+      { rotulo: noPreco, valor: bruto },
       { rotulo: 'Corretagem', valor: -corretagem },
       { rotulo: 'Entra no saldo se executar', valor: bruto - corretagem, destaque: true },
     ];
-    if (q > maximo) erro = usadas > 0 ? `Você tem ${qtdComprada} ${un} e ${usadas} já estão em outra ordem de ${tipo === 'stop_loss' ? 'stop loss' : 'venda limitada'}.` : `Você tem ${qtdComprada} ${un}.`;
+    if (q > maximo) {
+      erro = usadas > 0
+        ? `Você tem ${tem} ${un}${recompra ? ' vendidas' : ''} e ${usadas} já estão em outra ordem de ${TIPOS_PENDENTE[tipo].rotulo.toLowerCase()}.`
+        : `Você tem ${tem} ${un}${recompra ? ' vendidas' : ''}.`;
+    }
   }
   if (preco > 0 && !erro) {
     const ult = ultimo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     if (tipo === 'compra_limitada' && preco >= ultimo) erro = `O limite precisa ficar abaixo do último preço (${ult}). Para comprar já, use "A mercado".`;
-    else if (tipo === 'venda_limitada' && preco <= ultimo) erro = `O limite precisa ficar acima do último preço (${ult}). Para vender já, use "A mercado".`;
-    else if (tipo === 'stop_loss' && preco >= ultimo) erro = `O stop precisa ficar abaixo do último preço (${ult}).`;
+    else if (tipo === 'venda_limitada' && preco <= ultimo) erro = `O stop gain precisa ficar acima do último preço (${ult}). Para vender já, use "A mercado".`;
+    else if (tipo === 'stop_loss' && preco >= ultimo) erro = `O stop loss precisa ficar abaixo do último preço (${ult}).`;
+    else if (tipo === 'recompra_stop' && preco <= ultimo) erro = `No vendido, o stop loss (recompra se subir) precisa ficar acima do último preço (${ult}).`;
+    else if (tipo === 'recompra_limitada' && preco >= ultimo) erro = `No vendido, o stop gain (recompra se cair) precisa ficar abaixo do último preço (${ult}). Para recomprar já, use "A mercado".`;
     else if (preco < ultimo * 0.5 || preco > ultimo * 1.5) erro = 'O preço precisa ficar até 50% acima ou abaixo do último preço.';
   }
   return { linhas, maximo, erro };
+}
+
+// Confere stop loss / stop gain de proteção (o banco confere de novo).
+function conferirProtecao({ vendido, ref, stop, gain, refNome }) {
+  if (!(ref > 0)) return null;
+  const r = ref.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  if (stop > 0) {
+    if (!vendido && stop >= ref) return `O stop loss precisa ficar abaixo do ${refNome} (${r}).`;
+    if (vendido && stop <= ref) return `No vendido, o stop loss (recompra se subir) precisa ficar acima do ${refNome} (${r}).`;
+    if (stop < ref * 0.5 || stop > ref * 1.5) return `O stop loss precisa ficar até 50% acima ou abaixo do ${refNome}.`;
+  }
+  if (gain > 0) {
+    if (!vendido && gain <= ref) return `O stop gain precisa ficar acima do ${refNome} (${r}).`;
+    if (vendido && gain >= ref) return `No vendido, o stop gain (recompra se cair) precisa ficar abaixo do ${refNome} (${r}).`;
+    if (gain < ref * 0.5 || gain > ref * 1.5) return `O stop gain precisa ficar até 50% acima ou abaixo do ${refNome}.`;
+  }
+  return null;
+}
+
+// "Se o stop loss executar, o prejuízo fica perto de R$ 120 (−6,0%)..." (sem corretagem)
+function resumoProtecao({ vendido, ref, stop, gain, quantidade }) {
+  const pctTxt = (v) => `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  const partes = [];
+  if (stop > 0) {
+    const d = vendido ? ref - stop : stop - ref;
+    partes.push(`no stop loss, perda de cerca de ${reais(Math.abs(d * quantidade))} (${pctTxt(d / ref)})`);
+  }
+  if (gain > 0) {
+    const d = vendido ? ref - gain : gain - ref;
+    partes.push(`no stop gain, ganho de cerca de ${reais(d * quantidade)} (${pctTxt(d / ref)})`);
+  }
+  return `Sem contar a corretagem: ${partes.join('; ')}.`;
 }

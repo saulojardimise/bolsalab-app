@@ -37,7 +37,9 @@ function deOrdem(o) {
   const base = { id: 'o' + o.id, origem: 'ordem', ticker: o.ticker, quando: o.criado_em, quantidade: q, preco,
                  corretagem: c, automatica: !!o.automatica, obs: o.automatica ? o.observacao : null };
   // compra e venda feitas por ordem limitada ou stop (o banco grava como automáticas)
-  const pendente = !o.automatica ? null : /stop loss/i.test(o.observacao ?? '') ? 'stop loss' : /limitada/i.test(o.observacao ?? '') ? 'limitada' : null;
+  const obs = o.observacao ?? '';
+  const pendente = !o.automatica ? null : /stop loss/i.test(obs) ? 'stop loss' : /stop gain/i.test(obs) ? 'stop gain'
+    : /limitada/i.test(obs) ? 'limitada' : null;
   switch (o.tipo) {
     case 'compra': {
       const acoes = r2(v - c);
@@ -47,7 +49,7 @@ function deOrdem(o) {
     }
     case 'venda': {
       const acoes = r2(v + c);
-      return { ...base, tipo: 'venda', grupo: 'venda', titulo: pendente === 'stop loss' ? 'Venda por stop loss' : pendente ? 'Venda limitada' : 'Venda', efeito: v,
+      return { ...base, tipo: 'venda', grupo: 'venda', titulo: pendente === 'stop loss' ? 'Venda por stop loss' : pendente === 'stop gain' ? 'Venda por stop gain' : pendente ? 'Venda limitada' : 'Venda', efeito: v,
                partes: [{ rotulo: 'Ações', valor: acoes }, { rotulo: 'Corretagem', valor: -c }],
                totais: { vendas: acoes, corretagens: -c } };
     }
@@ -58,7 +60,7 @@ function deOrdem(o) {
     case 'recompra': {
       const recompra = r2(q * preco);
       const liberada = r2(v + c + recompra);
-      return { ...base, tipo: 'recompra', grupo: 'descoberto', titulo: o.automatica ? 'Recompra automática' : 'Recompra',
+      return { ...base, tipo: 'recompra', grupo: 'descoberto', titulo: pendente === 'stop loss' ? 'Recompra por stop loss' : pendente === 'stop gain' ? 'Recompra por stop gain' : o.automatica ? 'Recompra automática' : 'Recompra',
                efeito: v,
                partes: [{ rotulo: 'Garantia liberada', valor: liberada }, { rotulo: 'Recompra', valor: -recompra },
                         { rotulo: 'Corretagem', valor: -c }],

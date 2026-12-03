@@ -245,9 +245,17 @@ export const GLOSSARIO = {
   },
   stop_loss: {
     titulo: 'Stop loss',
-    texto: 'Ordem de venda que limita o prejuízo: se o preço cair até o valor do stop, as ações são vendidas. '
-      + 'A venda sai pelo preço do momento, que pode ficar abaixo do stop quando a ação cai rápido ou já abre mais baixa (gap).',
+    texto: 'Ordem que limita o prejuízo. Comprado, vende as ações se o preço cair até o stop; '
+      + 'vendido a descoberto, recompra se o preço subir até o stop. '
+      + 'Sai pelo preço do momento, que pode ficar além do stop quando a ação se move rápido ou já abre longe dele (gap).',
     exemplo: 'Comprou a R$ 30 e colocou stop a R$ 27: se cair a R$ 27, vende e o prejuízo fica perto de 10%.',
+  },
+  stop_gain: {
+    titulo: 'Stop gain',
+    texto: 'Ordem que realiza o lucro num preço-alvo. Comprado, vende as ações se o preço subir até o alvo; '
+      + 'vendido a descoberto, recompra se o preço cair até o alvo. Sai pelo preço do alvo. '
+      + 'Junto com um stop loss, forma uma proteção: quando um executa, o outro é cancelado.',
+    exemplo: 'Comprou a R$ 30 com stop gain a R$ 34: se subir a R$ 34, vende e garante cerca de 13%.',
   },
   saldo_reservado: {
     titulo: 'Saldo reservado',

@@ -278,7 +278,7 @@ function OrdensAbertas({ dados, versao, aoEscolher }) {
   const [lista, setLista] = useState([]);
   const carregar = () => api.ordensPendentes?.().then(setLista).catch(() => {});
   useEffect(() => { carregar(); }, [versao]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const abertas = lista.filter((o) => o.situacao === 'aberta');
+  const abertas = lista.filter((o) => o.situacao === 'aberta' || o.situacao === 'aguardando');
   if (!abertas.length) return null;
   const res = reservado(lista);
   return (

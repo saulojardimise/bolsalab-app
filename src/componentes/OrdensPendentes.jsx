@@ -6,9 +6,11 @@ import Termo from './Termo.jsx';
 // Cadastrar e cancelar só com a bolsa fechada; no pregão a ordem fica travada.
 
 export const TIPOS_PENDENTE = {
-  compra_limitada: { rotulo: 'Compra limitada', curto: 'Compra', termo: 'ordem_limitada', regra: 'compra se o preço chegar a', classe: 'chip-compra' },
-  venda_limitada: { rotulo: 'Venda limitada', curto: 'Venda', termo: 'ordem_limitada', regra: 'vende se o preço chegar a', classe: 'chip-venda' },
-  stop_loss: { rotulo: 'Stop loss', curto: 'Stop', termo: 'stop_loss', regra: 'vende se o preço cair a', classe: 'chip-stop' },
+  compra_limitada: { rotulo: 'Compra limitada', termo: 'ordem_limitada', regra: 'compra se o preço chegar a', classe: 'chip-compra' },
+  venda_limitada: { rotulo: 'Stop gain', termo: 'stop_gain', regra: 'vende se o preço subir a', classe: 'chip-venda' },
+  stop_loss: { rotulo: 'Stop loss', termo: 'stop_loss', regra: 'vende se o preço cair a', classe: 'chip-stop' },
+  recompra_stop: { rotulo: 'Stop loss (recompra)', termo: 'stop_loss', regra: 'recompra se o preço subir a', classe: 'chip-stop' },
+  recompra_limitada: { rotulo: 'Stop gain (recompra)', termo: 'stop_gain', regra: 'recompra se o preço cair a', classe: 'chip-venda' },
 };
 
 const dataBR = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '');
@@ -22,7 +24,7 @@ export function reservado(lista = []) {
 export default function OrdensPendentes({ lista, liberada, aoCancelar, mostrarTicker = true, aoEscolher, semNota = false }) {
   const [cancelando, setCancelando] = useState(null);
   const [erro, setErro] = useState('');
-  const abertas = (lista ?? []).filter((o) => o.situacao === 'aberta');
+  const abertas = (lista ?? []).filter((o) => o.situacao === 'aberta' || o.situacao === 'aguardando');
   if (!abertas.length) return null;
 
   async function cancelar(o) {
@@ -45,7 +47,9 @@ export default function OrdensPendentes({ lista, liberada, aoCancelar, mostrarTi
                   <span className={`chip-ordem ${t.classe}`}>{t.rotulo}</span>
                 </strong>
                 <small className="suave">
-                  {numero(o.quantidade)} × {t.regra} <span className="num">{reais(o.preco_alvo)}</span> · vale até {dataBR(o.validade)}
+                  {numero(o.quantidade)} × {t.regra} <span className="num">{reais(o.preco_alvo)}</span>
+                  {o.situacao === 'aguardando' ? ' · vale quando a compra limitada executar' : ` · vale até ${dataBR(o.validade)}`}
+                  {o.grupo && o.situacao === 'aberta' ? ' · ligada ao outro stop' : ''}
                 </small>
               </span>
               <button type="button" className="botao botao-compacto" disabled={!liberada || cancelando === o.id}

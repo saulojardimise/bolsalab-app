@@ -266,6 +266,23 @@ function criarGestao() {
 
 export function criarApiDemo() {
   let estado = criarEstado();
+  const novaPendente = (campos) => {
+    const ordem = { id: Math.max(0, ...estado.pendentes.map((o) => o.id)) + 1, situacao: 'aberta', corretagem: 0,
+                    criado_em: new Date().toISOString(), ...campos };
+    estado.pendentes.push(ordem);
+    return ordem;
+  };
+  const conferirProtecaoDemo = (vend, ref, stop, gain) => {
+    if (stop && (vend ? stop <= ref : stop >= ref)) throw new Error(vend ? 'No vendido, o stop loss precisa ficar acima do preço.' : 'O stop loss precisa ficar abaixo do preço.');
+    if (gain && (vend ? gain >= ref : gain <= ref)) throw new Error(vend ? 'No vendido, o stop gain precisa ficar abaixo do preço.' : 'O stop gain precisa ficar acima do preço.');
+  };
+  const criarProtecaoDemo = (ticker, vend, q, stop, gain, mae, situacao) => {
+    const validade = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+    const criadas = [];
+    if (stop) criadas.push(novaPendente({ ticker, tipo: vend ? 'recompra_stop' : 'stop_loss', quantidade: q, preco_alvo: r2(stop), validade, situacao, mae_id: mae }));
+    if (gain) criadas.push(novaPendente({ ticker, tipo: vend ? 'recompra_limitada' : 'venda_limitada', quantidade: q, preco_alvo: r2(gain), validade, situacao, mae_id: mae }));
+    if (criadas.length === 2) criadas.forEach((o) => { o.grupo = criadas[0].id; });
+  };
   const reservadoDemo = () => estado.pendentes.filter((o) => o.situacao === 'aberta' && o.tipo === 'compra_limitada')
     .reduce((s2, o) => s2 + r2(o.preco_alvo * o.quantidade) + o.corretagem, 0);
   let avisosDemo = [
@@ -616,10 +633,10 @@ export function criarApiDemo() {
       await atraso();
       return [...estado.pendentes].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
     },
-    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null }) {
+    async criarOrdemPendente({ ticker, tipo, quantidade, preco, validade = null, stop = null, gain = null }) {
       await atraso(400);
       if (!(await this.negociacaoLiberada())) {
-        throw new Error('Ordens limitadas e stop só podem ser cadastradas com a bolsa fechada: dias úteis das 19h às 9h, e o dia todo nos fins de semana e feriados.');
+        throw new Error('Ordens limitadas e stops só podem ser cadastrados com a bolsa fechada: dias úteis das 19h às 9h, e o dia todo nos fins de semana e feriados.');
       }
       if (TESOURO_DEMO[ticker]) throw new Error('Títulos do Tesouro não aceitam ordem limitada nem stop.');
       const q = Math.floor(Number(quantidade) || 0);
@@ -627,35 +644,48 @@ export function criarApiDemo() {
       if (q <= 0) throw new Error('A quantidade precisa ser maior que zero.');
       if (p <= 0) throw new Error('Informe o preço da ordem.');
       const ult = precoDe(ticker);
-      if (tipo === 'compra_limitada' && p >= ult) throw new Error(`Na compra limitada, o preço precisa ficar abaixo do último preço (R$ ${ult.toFixed(2).replace('.', ',')}). Para comprar agora, use a compra comum.`);
-      if (tipo === 'venda_limitada' && p <= ult) throw new Error(`Na venda limitada, o preço precisa ficar acima do último preço (R$ ${ult.toFixed(2).replace('.', ',')}). Para vender agora, use a venda comum.`);
-      if (tipo === 'stop_loss' && p >= ult) throw new Error(`O stop precisa ficar abaixo do último preço (R$ ${ult.toFixed(2).replace('.', ',')}). Para vender agora, use a venda comum.`);
+      const brl = (v) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+      if (tipo === 'compra_limitada' && p >= ult) throw new Error(`Na compra limitada, o preço precisa ficar abaixo do último preço (${brl(ult)}).`);
+      if (tipo === 'venda_limitada' && p <= ult) throw new Error(`O stop gain precisa ficar acima do último preço (${brl(ult)}).`);
+      if (tipo === 'stop_loss' && p >= ult) throw new Error(`O stop loss precisa ficar abaixo do último preço (${brl(ult)}).`);
+      if (tipo === 'recompra_stop' && p <= ult) throw new Error(`No vendido, o stop loss (recompra se subir) precisa ficar acima do último preço (${brl(ult)}).`);
+      if (tipo === 'recompra_limitada' && p >= ult) throw new Error(`No vendido, o stop gain (recompra se cair) precisa ficar abaixo do último preço (${brl(ult)}).`);
       if (p < ult * 0.5 || p > ult * 1.5) throw new Error('O preço da ordem precisa ficar até 50% acima ou abaixo do último preço.');
-      const abertas = estado.pendentes.filter((o) => o.situacao === 'aberta');
+      const abertas = estado.pendentes.filter((o) => o.situacao === 'aberta' || o.situacao === 'aguardando');
       if (abertas.length >= 20) throw new Error('Você já tem 20 ordens abertas. Cancele alguma para cadastrar outra.');
       let corretagem = 0;
       if (tipo === 'compra_limitada') {
+        conferirProtecaoDemo(false, p, stop, gain);
         corretagem = CONFIG.corretagem;
         const custo = r2(p * q) + corretagem;
         const livre = estado.perfil.saldo - reservadoDemo();
-        if (custo > livre) throw new Error(`Saldo disponível insuficiente: a ordem reserva R$ ${custo.toFixed(2).replace('.', ',')} e você tem R$ ${Math.max(livre, 0).toFixed(2).replace('.', ',')} livres.`);
+        if (custo > livre) throw new Error(`Saldo disponível insuficiente: a ordem reserva ${brl(custo)} e você tem ${brl(Math.max(livre, 0))} livres.`);
       } else {
-        const tem = estado.posicoes[ticker]?.quantidade ?? 0;
-        const usadas = abertas.filter((o) => o.ticker === ticker && o.tipo === tipo).reduce((s2, o) => s2 + o.quantidade, 0);
-        if (tem === 0) throw new Error(`Você não tem ${ticker} na carteira. Ordem limitada e stop vendem só ações que você tem.`);
+        const vend = tipo.startsWith('recompra');
+        const tem = (vend ? estado.vendidas[ticker]?.quantidade : estado.posicoes[ticker]?.quantidade) ?? 0;
+        const usadas = abertas.filter((o) => o.situacao === 'aberta' && o.ticker === ticker && o.tipo === tipo).reduce((s2, o) => s2 + o.quantidade, 0);
+        if (tem === 0) throw new Error(vend ? `Você não está vendido em ${ticker}.` : `Você não tem ${ticker} na carteira.`);
         if (q > tem - usadas) throw new Error(usadas > 0 ? `Você tem ${tem} de ${ticker} e ${usadas} já estão em outra ordem igual. Dá para usar até ${Math.max(tem - usadas, 0)}.` : `Você tem ${tem} de ${ticker} e tentou usar ${q}.`);
       }
-      const ordem = { id: Math.max(0, ...estado.pendentes.map((o) => o.id)) + 1, ticker, tipo, quantidade: q, preco_alvo: p, corretagem,
-                      validade: validade ?? new Date(Date.now() + 864e5).toISOString().slice(0, 10), situacao: 'aberta', criado_em: new Date().toISOString() };
-      estado.pendentes.push(ordem);
+      const ordem = novaPendente({ ticker, tipo, quantidade: q, preco_alvo: p, corretagem,
+                                   validade: validade ?? new Date(Date.now() + 864e5).toISOString().slice(0, 10) });
+      if (tipo === 'compra_limitada') criarProtecaoDemo(ticker, false, q, stop, gain, ordem.id, 'aguardando');
       return ordem;
+    },
+    async executarOrdemComProtecao({ ticker, tipo, quantidade, stop = null, gain = null }) {
+      const vend = tipo === 'venda_descoberto';
+      conferirProtecaoDemo(vend, precoDe(ticker), stop, gain);
+      const r = await this.executarOrdem(ticker, tipo, quantidade);
+      criarProtecaoDemo(ticker, vend, Math.floor(Number(quantidade)), stop, gain, null, 'aberta');
+      return r;
     },
     async cancelarOrdemPendente(id) {
       await atraso(300);
       if (!(await this.negociacaoLiberada())) throw new Error('Durante o pregão a ordem fica travada. Dá para cancelar a partir das 19h.');
-      const o = estado.pendentes.find((x) => x.id === id && x.situacao === 'aberta');
+      const o = estado.pendentes.find((x) => x.id === id && (x.situacao === 'aberta' || x.situacao === 'aguardando'));
       if (!o) throw new Error('Essa ordem não está mais aberta.');
       o.situacao = 'cancelada';
+      estado.pendentes.filter((x) => x.mae_id === id && x.situacao === 'aguardando').forEach((x) => { x.situacao = 'cancelada'; });
     },
     async executarOrdem(ticker, tipo, quantidade) {
       await atraso(400);
