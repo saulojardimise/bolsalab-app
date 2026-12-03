@@ -5,6 +5,7 @@ import Seletor from './Seletor.jsx';
 import Termo from './Termo.jsx';
 import Grafico from './Grafico.jsx';
 import Icone from './Icone.jsx';
+import Logo from './Logo.jsx';
 
 // Debêntures: taxas e preços indicativos da ANBIMA, com as características do SND.
 
@@ -31,6 +32,7 @@ function taxaHoje(d) {
 }
 
 export default function Debentures({ dados, aoEscolher }) {
+  const logos = useMemo(() => new Map((dados?.mercado ?? []).filter((e) => e.tipo === 'debenture').map((e) => [e.ticker, e.logo_url])), [dados]);
   const negociaveis = useMemo(() => new Set((dados?.mercado ?? []).filter((e) => e.tipo === 'debenture' && e.ativa !== false && e.preco != null).map((e) => e.ticker)), [dados]);
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState('');
@@ -91,6 +93,7 @@ export default function Debentures({ dados, aoEscolher }) {
           <li key={d.codigo}>
             <button type="button" className="deb-linha" aria-expanded={aberta === d.codigo}
                     onClick={() => setAberta(aberta === d.codigo ? null : d.codigo)}>
+              <Logo ticker={d.codigo} url={logos.get(d.codigo)} tamanho={36} />
               <span className="deb-id">
                 <strong>{d.codigo}</strong>
                 <small className="suave">{d.emissor}</small>
