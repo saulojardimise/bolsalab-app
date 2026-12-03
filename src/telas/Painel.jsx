@@ -17,6 +17,7 @@ import Acao from './Acao.jsx';
 import Tesouro from './Tesouro.jsx';
 import Economia from './Economia.jsx';
 import { ehTesouro } from '../lib/tesouro.js';
+import { registrarDebentures } from '../lib/debentures.js';
 import Carteira from './Carteira.jsx';
 import Turma from './Turma.jsx';
 import Extrato from './Extrato.jsx';
@@ -121,6 +122,7 @@ export default function Painel({ uid }) {
       // conta de apresentação (feiras): negocia a qualquer hora e sem corretagem; o guia de regras mostra os valores reais
       const livre = !!perfil.conta_livre;
       const configTela = livre ? { ...config, corretagem: 0, corretagem_futuros: 0, negociacao_pausada: false } : config;
+      registrarDebentures(mercado);
       setDados((antes) => ({ perfil, config: configTela, configReal: config, livre, mercado, carteira, vendidas, liberada, futurosMercado, futuros, intradia, naoLidas, grupos, feriados: antes?.feriados ?? feriadosRef.current }));
       setErro(''); setSemConexao(false);
       return mercado;

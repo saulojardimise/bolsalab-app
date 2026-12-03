@@ -7,6 +7,7 @@ import Termo from '../componentes/Termo.jsx';
 import { unidade } from '../lib/etf.js';
 import { TERMO_DO_ROTULO } from '../lib/glossario.js';
 import { diasAtras } from '../lib/formato.js';
+import { ehDebenture } from '../lib/debentures.js';
 import OrdensPendentes, { TIPOS_PENDENTE, reservado } from '../componentes/OrdensPendentes.jsx';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -54,13 +55,14 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   const quantidade = Math.floor(Number(qtd) || 0);
   const reservadoTotal = reservado(pendentes);
   const saldoLivre = Number(dados.perfil.saldo) - reservadoTotal;
+  const deb = ehDebenture(ticker);   // debênture: sem corretagem, sem venda a descoberto, sem ordem limitada ou stop
   const pMercado = previa({
-    tipo, quantidade, preco: Number(empresa.preco), saldo: tipo === 'compra' ? saldoLivre : Number(dados.perfil.saldo), config: dados.config,
+    tipo, quantidade, preco: Number(empresa.preco), saldo: tipo === 'compra' ? saldoLivre : Number(dados.perfil.saldo), config: deb ? { ...dados.config, corretagem: 0 } : dados.config,
     qtdComprada, vendida, exposicao, etf, ticker,
   });
 
   // ordem que espera o preço: compra limitada; stop gain / stop loss das minhas; stops da recompra (nada de Tesouro)
-  const semTesouro = empresa.tipo !== 'tesouro';
+  const semTesouro = empresa.tipo !== 'tesouro' && !deb;
   const aceitaPendente = semTesouro && (tipo === 'compra' || tipo === 'venda' || (tipo === 'recompra' && vendida));
   const tipoPendente = !aceitaPendente || execucao === 'mercado' ? null
     : tipo === 'compra' ? 'compra_limitada'
@@ -90,7 +92,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   function trocarLado(novo) {
     setLado(novo);
     setErroServidor('');
-    const t = novo === 'comprar' ? 'compra' : qtdComprada > 0 ? 'venda' : 'venda_descoberto';
+    const t = novo === 'comprar' ? 'compra' : (qtdComprada > 0 || deb) ? 'venda' : 'venda_descoberto';
     setTipo(t);
     setQtd(qtdPadrao(t));
     setExecucao('mercado'); setAlvo(''); setProtecao(false); setStopProt(''); setGainProt('');
@@ -126,6 +128,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   const ajustar = (delta) => setQtd(String(Math.max(0, quantidade + delta)));
   const opcoes = lado === 'comprar'
     ? (vendida ? [['compra', `Comprar ${un}`], ['recompra', `Recomprar vendidas (${numero(vendida.quantidade)})`]] : null)
+    : deb ? null
     : [['venda', `${un.startsWith('BDR') ? 'Dos meus' : 'Das minhas'} ${un} (${numero(qtdComprada)})`, qtdComprada === 0], ['venda_descoberto', 'A descoberto']];
   const total = p.linhas.find((l) => l.destaque);
   const vende = tipo === 'venda' || tipo === 'venda_descoberto';
@@ -314,7 +317,8 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
       <p className="aviso-virtual">
         <Icone nome="info" tamanho={16} />
         <span>
-          <strong>Operação com dinheiro virtual.</strong> Preço de fechamento da B3, corretagem de {reais(dados.config.corretagem)} por ordem.
+          <strong>Operação com dinheiro virtual.</strong>{' '}
+          {deb ? 'Preço indicativo da ANBIMA do último dia útil (PU), sem corretagem.' : <>Preço de fechamento da B3, corretagem de {reais(dados.config.corretagem)} por ordem.</>}
         </span>
       </p>
     </form>

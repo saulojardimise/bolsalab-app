@@ -223,7 +223,7 @@ function RendaFixa({ dados, aoEscolher }) {
       <div className="seletor-renda-fixa">
         <Seletor rotulo="Tipo de renda fixa" valor={tipo} aoMudar={setTipo} opcoes={TIPOS_RF} />
       </div>
-      {tipo === 'debentures' ? <Debentures /> : <ListaTesouro dados={dados} aoEscolher={aoEscolher} />}
+      {tipo === 'debentures' ? <Debentures dados={dados} aoEscolher={aoEscolher} /> : <ListaTesouro dados={dados} aoEscolher={aoEscolher} />}
     </>
   );
 }

@@ -30,7 +30,8 @@ function taxaHoje(d) {
   return t;
 }
 
-export default function Debentures() {
+export default function Debentures({ dados, aoEscolher }) {
+  const negociaveis = useMemo(() => new Set((dados?.mercado ?? []).filter((e) => e.tipo === 'debenture' && e.ativa !== false && e.preco != null).map((e) => e.ticker)), [dados]);
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
@@ -49,7 +50,7 @@ export default function Debentures() {
     if (!lista) return [];
     const q = tirarAcento(busca.trim());
     const out = lista.filter((d) => (!indexador || d.indexador === indexador)
-      && (!soVencimento || d.so_no_vencimento)
+      && (!soVencimento || negociaveis.has(d.codigo))
       && (!q || tirarAcento(`${d.codigo} ${d.emissor}`).includes(q)));
     const chave = {
       emissor: (a, b) => a.emissor.localeCompare(b.emissor, 'pt-BR') || a.codigo.localeCompare(b.codigo),
@@ -58,7 +59,7 @@ export default function Debentures() {
       duration: (a, b) => (a.duration ?? 1e9) - (b.duration ?? 1e9),
     }[ordem];
     return out.sort(chave);
-  }, [lista, busca, indexador, ordem, soVencimento]);
+  }, [lista, busca, indexador, ordem, soVencimento, negociaveis]);
 
   if (erro) return <p className="vazio">As debêntures ainda não foram carregadas.</p>;
   if (!lista) return <p className="carregando" aria-busy="true">Carregando debêntures…</p>;
@@ -82,7 +83,7 @@ export default function Debentures() {
         <Seletor rotulo="Ordenar por" valor={ordem} aoMudar={setOrdem} opcoes={ORDENS_DEB} />
         <label className="protecao-ligar so-vencimento">
           <input type="checkbox" checked={soVencimento} onChange={(e) => setSoVencimento(e.target.checked)} />
-          Só as que pagam tudo no vencimento
+          Só as negociáveis (pagam tudo no vencimento)
         </label>
       </div>
       <p className="suave contagem-debentures">{filtradas.length} debêntures{filtradas.length > mostrar.length ? ` (mostrando ${mostrar.length}; use a busca para achar outras)` : ''}</p>
@@ -93,7 +94,7 @@ export default function Debentures() {
             <button type="button" className="deb-linha" aria-expanded={aberta === d.codigo}
                     onClick={() => setAberta(aberta === d.codigo ? null : d.codigo)}>
               <span className="deb-id">
-                <strong>{d.codigo}</strong>
+                <strong>{d.codigo}{negociaveis.has(d.codigo) && <span className="chip-ordem chip-compra">negociável</span>}</strong>
                 <small className="suave">{d.emissor}</small>
               </span>
               <span className="deb-taxa">
@@ -101,7 +102,7 @@ export default function Debentures() {
                 <small className="suave">vence {dataBR(d.vencimento)}</small>
               </span>
             </button>
-            {aberta === d.codigo && <DetalheDebenture d={d} />}
+            {aberta === d.codigo && <DetalheDebenture d={d} negociavel={negociaveis.has(d.codigo)} aoNegociar={() => aoEscolher?.(d.codigo)} />}
           </li>
         ))}
       </ul>
@@ -113,7 +114,7 @@ export default function Debentures() {
   );
 }
 
-function DetalheDebenture({ d }) {
+function DetalheDebenture({ d, negociavel, aoNegociar }) {
   const [historico, setHistorico] = useState(null);
   useEffect(() => {
     let vivo = true;
@@ -141,6 +142,9 @@ function DetalheDebenture({ d }) {
           : 'Paga juros (ou devolve parte do valor) ao longo do caminho; no dia do pagamento, o preço cai na mesma medida.'}
         {d.pu_par != null && ` Hoje ela vale ${Number(d.pu_par).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do valor "no par".`}
       </p>
+      {negociavel
+        ? <button type="button" className="botao botao-principal" onClick={aoNegociar}>Comprar ou vender {d.codigo}</button>
+        : <p className="nota">No BolsaLab, dá para negociar só as debêntures que pagam juros e devolvem o dinheiro apenas no vencimento (marcadas como "negociável").</p>}
     </div>
   );
 }

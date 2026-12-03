@@ -12,6 +12,7 @@ import Icone from '../componentes/Icone.jsx';
 import Termo from '../componentes/Termo.jsx';
 import { ehBdr, precoAtivo, quantidadeAtivo, setorExibido, tickersEtf, unidade } from '../lib/etf.js';
 import { ehTesouro } from '../lib/tesouro.js';
+import { ehDebenture } from '../lib/debentures.js';
 
 // Cores das fatias por setor (na ordem do maior para o menor)
 const CORES_SETOR = ['var(--verde)', 'var(--azul)', 'var(--ambar)', 'var(--verde-claro-forte)', 'var(--azul-claro)', 'var(--suave)'];
@@ -33,14 +34,16 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
 
   const etfs = tickersEtf(dados.mercado);
   const ehEtf = (t) => etfs.has(t);
-  const compradasAcoes = carteira.filter((p) => !ehEtf(p.ticker) && !ehTesouro(p.ticker) && !ehBdr(p.ticker));
+  const compradasAcoes = carteira.filter((p) => !ehEtf(p.ticker) && !ehTesouro(p.ticker) && !ehBdr(p.ticker) && !ehDebenture(p.ticker));
+  const compradasDeb = carteira.filter((p) => ehDebenture(p.ticker));
+  const totalDeb = compradasDeb.reduce((s, p) => s + Number(p.valor_atual || 0), 0);
   const compradasBdrs = carteira.filter((p) => ehBdr(p.ticker));
   const totalBdrs = compradasBdrs.reduce((s, p) => s + Number(p.valor_atual || 0), 0);
   const compradasEtfs = carteira.filter((p) => ehEtf(p.ticker));
   const compradasTesouro = carteira.filter((p) => ehTesouro(p.ticker));
   const totalEtfs = compradasEtfs.reduce((s, p) => s + Number(p.valor_atual || 0), 0);
   const totalTesouro = compradasTesouro.reduce((s, p) => s + Number(p.valor_atual || 0), 0);
-  const totalAcoes = resumo.acoes - totalEtfs - totalTesouro - totalBdrs;
+  const totalAcoes = resumo.acoes - totalEtfs - totalTesouro - totalBdrs - totalDeb;
 
   const porSetor = Object.entries(carteira.reduce((s, p) => {
     const k = setorExibido(p.setor, ehEtf(p.ticker), p.ticker);
@@ -65,10 +68,11 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
         <NotaEstimado resumo={resumo} />
         <dl className="resumo-linhas">
           <div><dt><Termo id="saldo">Saldo disponível</Termo></dt><dd className="num">{reais(resumo.saldo)}</dd></div>
-          {(totalAcoes > 0 || (compradasEtfs.length === 0 && compradasTesouro.length === 0 && compradasBdrs.length === 0)) && <div><dt>Ações compradas</dt><dd className="num">{reais(totalAcoes)}</dd></div>}
+          {(totalAcoes > 0 || (compradasEtfs.length === 0 && compradasTesouro.length === 0 && compradasBdrs.length === 0 && compradasDeb.length === 0)) && <div><dt>Ações compradas</dt><dd className="num">{reais(totalAcoes)}</dd></div>}
           {compradasEtfs.length > 0 && <div><dt><Termo id="etf">ETFs</Termo></dt><dd className="num">{reais(totalEtfs)}</dd></div>}
           {compradasBdrs.length > 0 && <div><dt><Termo id="bdr">BDRs</Termo></dt><dd className="num">{reais(totalBdrs)}</dd></div>}
           {compradasTesouro.length > 0 && <div><dt><Termo id="tesouro_direto">Tesouro Direto</Termo></dt><dd className="num">{reais(totalTesouro)}</dd></div>}
+          {compradasDeb.length > 0 && <div><dt><Termo id="debenture">Debêntures</Termo></dt><dd className="num">{reais(totalDeb)}</dd></div>}
           {vendidas.length > 0 && (
             <div><dt><Termo id="venda_descoberto">Vendas a descoberto</Termo></dt><dd className={`num ${tendencia(resumo.vendido)}`}>{reaisComSinal(resumo.vendido)}</dd></div>
           )}
@@ -136,6 +140,9 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
       )}
       {compradasTesouro.length > 0 && (
         <ListaPosicoes id="titulo-tesouro" titulo="Tesouro Direto" posicoes={compradasTesouro} aoEscolher={aoEscolher} />
+      )}
+      {compradasDeb.length > 0 && (
+        <ListaPosicoes id="titulo-debentures-carteira" titulo="Debêntures" posicoes={compradasDeb} aoEscolher={aoEscolher} />
       )}
 
       {vendidas.length > 0 && (
