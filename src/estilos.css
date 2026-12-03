@@ -1646,3 +1646,17 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
   .filtros-debentures { grid-template-columns: minmax(0, 1fr) 220px 220px; align-items: center; }
   .filtros-debentures .so-vencimento { grid-column: 1 / -1; }
 }
+
+/* -------------------------------------------------------- tela de abertura (igual à do index.html) */
+.abertura { min-height: 100dvh; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--marinho); background: var(--fundo); }
+.abertura-miolo { display: grid; justify-items: center; gap: 18px; max-width: 30ch; }
+.abertura-logo { width: min(240px, 64vw); }
+.abertura-logo .marca, .abertura-logo .marca-logo { width: 100%; height: auto !important; }
+.abertura-logo svg { display: block; width: 100%; height: auto; }
+.abertura-frase { margin: 0; font-size: 1.05rem; line-height: 1.45; font-weight: 600; }
+.abertura-carregando { margin: 0; font-size: .85rem; color: var(--suave); }
+.abertura-barra { width: 140px; height: 4px; border-radius: 4px; background: var(--linha); overflow: hidden; }
+.abertura-barra::before { content: ''; display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--verde);
+  animation: abertura-barra 1.1s ease-in-out infinite; }
+@keyframes abertura-barra { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .abertura-barra::before { animation: none; } }

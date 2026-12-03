@@ -1,3 +1,4 @@
+import Abertura from '../componentes/Abertura.jsx';
 import Indicadores from './Indicadores.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/index.js';
@@ -189,6 +190,7 @@ export default function Painel({ uid }) {
   }, [dados, resumo]);
 
   if (!dados && semConexao) return <SemConexao aoTentar={carregar} />;
+  if (!dados && !erro) return <Abertura />;
   if (!dados) {
     return (
       <main className="carregando-tela" aria-busy={!erro}>

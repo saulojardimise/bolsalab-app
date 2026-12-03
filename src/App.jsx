@@ -1,3 +1,4 @@
+import Abertura from './componentes/Abertura.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api/index.js';
 import Entrada from './telas/Entrada.jsx';
@@ -18,7 +19,7 @@ export default function App() {
     });
   }, []);
 
-  if (sessao === undefined) return <div className="carregando-tela" aria-busy="true" />;
+  if (sessao === undefined) return <Abertura />;
   if (recuperando) return <NovaSenha aoConcluir={() => setRecuperando(false)} />;
   if (!sessao) return <Entrada />;
   return <Conta key={sessao.id} sessao={sessao} />;
@@ -43,6 +44,6 @@ function Conta({ sessao }) {
       </main>
     );
   }
-  if (gestor === null) return <div className="carregando-tela" aria-busy="true" />;
+  if (gestor === null) return <Abertura />;
   return gestor ? <Gestor email={sessao.email} /> : <Painel uid={sessao.id} />;
 }
