@@ -57,7 +57,7 @@ export default function Comunidade({ dados, versao, aoEscolher, aoAbrirFuturo, a
   const escolher = (p) => (p.origem === 'futuro' ? aoAbrirFuturo?.(p.base) : aoEscolher?.(p.ativo));
 
   return (
-    <div className="pilha comunidade">
+    <div className="pilha pilha-larga comunidade">
       {!moderar && (
         <>
           <div className="secao-topo">
