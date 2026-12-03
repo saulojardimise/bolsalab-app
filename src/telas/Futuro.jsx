@@ -129,7 +129,7 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
   const p = previaFuturo({ operacao, quantidade: qtd, contrato, posicao, saldo: dados.perfil.saldo });
   const fechada = !dados.liberada || dados.config.negociacao_pausada;
   // stops junto com a ordem: só quando ela abre ou aumenta a posição
-  const aceitaProtecao = p.quantidade > 0 && p.fecha === 0;
+  const aceitaProtecao = p.fecha === 0;   // aparece desde o início; some só se a ordem for zerar posição
   const comProtecao = aceitaProtecao && protecao && (lerPontos(stopP) > 0 || lerPontos(gainP) > 0);
   const erroProt = comProtecao ? erroStops({ comprado: operacao === 'compra', ref: Number(contrato.preco), stop: lerPontos(stopP), gain: lerPontos(gainP), ativo }) : null;
   const podeEnviar = !fechada && !p.erro && !erroProt && !enviando;
