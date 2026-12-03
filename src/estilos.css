@@ -1152,7 +1152,10 @@ span.chip-topico-noticia { color: var(--texto); }
   .pilha-larga .ativos li:nth-child(2) { border-top: 0; }
   .pilha-larga .noticias { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
   .pilha-larga .noticias > .noticia:nth-child(2) { border-top: 0; }
-  .pilha-larga .filtros { max-width: 760px; }
+  /* busca e setores na mesma largura da lista, setores em colunas alinhadas */
+  .pilha-larga .filtros { max-width: none; }
+  .pilha-larga .filtros .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+  .pilha-larga .filtros .chips button { width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .filtros-comunidade { grid-template-columns: repeat(4, 1fr); }
 }
 
