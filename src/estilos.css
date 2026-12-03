@@ -1525,3 +1525,5 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .protecao-ligar input { width: 18px; height: 18px; accent-color: var(--verde); }
 .protecao .campos-ordem label { font-size: 0.85rem; }
 .protecao .nota { margin: 0; }
+/* o "?" fica por cima do rádio invisível que cobre a opção, senão o toque marca a opção em vez de abrir a explicação */
+.forma .botao-termo { position: relative; z-index: 1; }
