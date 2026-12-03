@@ -1138,6 +1138,8 @@ span.chip-topico-noticia { color: var(--texto); }
   .coluna-b:has(.boleta) { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto;
                            overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
   .ordem-fim { order: 0; }
+  /* no computador o nome já está no cartão do ativo: fica só a seta de voltar (título continua para leitores de tela) */
+  .barra-acao h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* listas em duas colunas: ações do mercado e notícias */
   .pilha-larga .ativos { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
