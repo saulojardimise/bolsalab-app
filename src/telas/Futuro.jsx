@@ -10,6 +10,69 @@ import { futuroAgora } from '../lib/intradia.js';
 import Periodos from '../componentes/Periodos.jsx';
 import Icone from '../componentes/Icone.jsx';
 import Termo from '../componentes/Termo.jsx';
+import OrdensPendentes from '../componentes/OrdensPendentes.jsx';
+
+// "170.000" / "5.650,5" / "5650.5" -> número (ponto com 3 dígitos depois = milhar)
+const lerPontos = (t) => {
+  let s = String(t ?? '').trim();
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/\.(?=\d{3}(\D|$))/g, '');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+};
+const VALIDADES_STOPS = [['0', 'Só no próximo pregão'], ['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias']];
+
+// confere stop/gain de minicontrato (o banco confere de novo)
+function erroStops({ comprado, ref, stop, gain, ativo }) {
+  const r = `${pontos(ref, ativo)} pt`;
+  if (stop > 0) {
+    if (comprado && stop >= ref) return `Comprado, o stop loss precisa ficar abaixo do preço de agora (${r}).`;
+    if (!comprado && stop <= ref) return `Vendido, o stop loss precisa ficar acima do preço de agora (${r}).`;
+    if (stop < ref * 0.8 || stop > ref * 1.2) return 'O stop loss precisa ficar até 20% acima ou abaixo do preço de agora.';
+  }
+  if (gain > 0) {
+    if (comprado && gain <= ref) return `Comprado, o stop gain precisa ficar acima do preço de agora (${r}).`;
+    if (!comprado && gain >= ref) return `Vendido, o stop gain precisa ficar abaixo do preço de agora (${r}).`;
+    if (gain < ref * 0.8 || gain > ref * 1.2) return 'O stop gain precisa ficar até 20% acima ou abaixo do preço de agora.';
+  }
+  return null;
+}
+
+// Campos de stop loss / stop gain / validade (boleta e "Proteger posição")
+function CamposStops({ comprado, ativo, stop, gain, validade, aoStop, aoGain, aoValidade, referencia: ref, quantidade, valorPonto }) {
+  const s = lerPontos(stop); const g = lerPontos(gain);
+  const ganho = (alvo) => Math.abs(alvo - ref) * quantidade * valorPonto;
+  return (
+    <>
+      <div className="campos-ordem">
+        <label>
+          Stop loss (pontos)
+          <input inputMode="decimal" autoComplete="off" placeholder="opcional" value={stop}
+                 onChange={(e) => aoStop(e.target.value.replace(/[^\d.,]/g, ''))} />
+          <small className="dica-campo">zera se o preço {comprado ? 'cair' : 'subir'} a este valor</small>
+        </label>
+        <label>
+          Stop gain (pontos)
+          <input inputMode="decimal" autoComplete="off" placeholder="opcional" value={gain}
+                 onChange={(e) => aoGain(e.target.value.replace(/[^\d.,]/g, ''))} />
+          <small className="dica-campo">zera se o preço {comprado ? 'subir' : 'cair'} a este valor</small>
+        </label>
+      </div>
+      <label className="campo-validade-stops">
+        Validade dos stops
+        <select value={validade} onChange={(e) => aoValidade(e.target.value)}>
+          {VALIDADES_STOPS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+        </select>
+      </label>
+      {quantidade > 0 && (s > 0 || g > 0) && !erroStops({ comprado, ref, stop: s, gain: g, ativo }) && (
+        <p className="nota">
+          Sem contar a corretagem: {[s > 0 && `no stop loss, perda de cerca de ${reais(ganho(s))}`, g > 0 && `no stop gain, ganho de cerca de ${reais(ganho(g))}`].filter(Boolean).join('; ')}.
+        </p>
+      )}
+    </>
+  );
+}
 
 const dataBR = (iso) => iso && new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR');
 
@@ -34,6 +97,13 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
   const [qtd, setQtd] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const [protecao, setProtecao] = useState(false);
+  const [stopP, setStopP] = useState('');
+  const [gainP, setGainP] = useState('');
+  const [validadeP, setValidadeP] = useState('30');
+  const [pendentes, setPendentes] = useState([]);
+  const recarregarPendentes = () => api.ordensPendentes?.().then(setPendentes).catch(() => {});
+  useEffect(() => { recarregarPendentes(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let vivo = true;
@@ -58,7 +128,16 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
 
   const p = previaFuturo({ operacao, quantidade: qtd, contrato, posicao, saldo: dados.perfil.saldo });
   const fechada = !dados.liberada || dados.config.negociacao_pausada;
-  const podeEnviar = !fechada && !p.erro && !enviando;
+  // stops junto com a ordem: só quando ela abre ou aumenta a posição
+  const aceitaProtecao = p.quantidade > 0 && p.fecha === 0;
+  const comProtecao = aceitaProtecao && protecao && (lerPontos(stopP) > 0 || lerPontos(gainP) > 0);
+  const erroProt = comProtecao ? erroStops({ comprado: operacao === 'compra', ref: Number(contrato.preco), stop: lerPontos(stopP), gain: lerPontos(gainP), ativo }) : null;
+  const podeEnviar = !fechada && !p.erro && !erroProt && !enviando;
+  const pendentesDaqui = pendentes.filter((o) => o.ticker === ativo && o.situacao === 'aberta');
+  async function cancelarPendente(o) {
+    await api.cancelarOrdemPendente(o.id);
+    await recarregarPendentes();
+  }
   const pos = posicao ? lado(posicao.quantidade) : null;
 
   async function confirmar(e) {
@@ -66,9 +145,15 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
     if (!podeEnviar) return;
     setEnviando(true); setErro('');
     try {
-      await api.executarFuturo(ativo, operacao, p.quantidade);
-      setQtd('');
-      await aoExecutar(`${operacao === 'compra' ? 'Compra' : 'Venda'} de ${p.quantidade} ${contrato.contrato} executada.`);
+      if (comProtecao) {
+        await api.executarFuturoComProtecao({ ativo, lado: operacao, quantidade: p.quantidade,
+          stop: lerPontos(stopP) || null, gain: lerPontos(gainP) || null, validadeStops: Number(validadeP) });
+      } else {
+        await api.executarFuturo(ativo, operacao, p.quantidade);
+      }
+      setQtd(''); setStopP(''); setGainP(''); setProtecao(false);
+      await recarregarPendentes();
+      await aoExecutar(`${operacao === 'compra' ? 'Compra' : 'Venda'} de ${p.quantidade} ${contrato.contrato} executada${comProtecao ? ' com stops' : ''}.`);
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -164,6 +249,14 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
             {reais(Math.abs(posicao.quantidade) * contrato.valor_ponto)}; no sentido contrário, perde o mesmo.
           </p>
           <button className="botao" onClick={zerar}>Zerar posição</button>
+          {pendentesDaqui.length > 0 && (
+            <>
+              <h3 className="boleta-pendentes-titulo">Stops desta posição</h3>
+              <OrdensPendentes lista={pendentesDaqui} liberada={!fechada} aoCancelar={cancelarPendente} mostrarTicker={false} semNota />
+            </>
+          )}
+          <ProtegerPosicao ativo={ativo} posicao={posicao} contrato={contrato} pendentes={pendentesDaqui} fechada={fechada}
+                           aoCriar={async (msg) => { await recarregarPendentes(); await aoExecutar(msg); }} />
         </section>
       )}
 
@@ -187,6 +280,23 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
           <button type="button" className="botao-passo" onClick={() => setQtd(String(p.quantidade + 1))} aria-label="Aumentar">+</button>
         </div>
 
+        {aceitaProtecao && (
+          <div className="protecao">
+            <label className="protecao-ligar">
+              <input type="checkbox" checked={protecao} onChange={(e) => setProtecao(e.target.checked)} />
+              Incluir <Termo id="stop_loss">stop loss</Termo> e <Termo id="stop_gain">stop gain</Termo>
+            </label>
+            {protecao && (
+              <>
+                <CamposStops comprado={operacao === 'compra'} ativo={ativo} stop={stopP} gain={gainP} validade={validadeP}
+                             aoStop={setStopP} aoGain={setGainP} aoValidade={setValidadeP} referencia={Number(contrato.preco)}
+                             quantidade={p.quantidade} valorPonto={Number(contrato.valor_ponto)} />
+                <p className="nota">Os stops passam a valer no próximo pregão. Quando um executar, o outro é cancelado.</p>
+              </>
+            )}
+          </div>
+        )}
+
         <div className="boleta-totais">
           <div>
             <span className="suave">Preço (<Termo id="ajuste_diario">último ajuste</Termo>)</span>
@@ -208,7 +318,7 @@ export default function Futuro({ ativo, dados, aoVoltar, aoExecutar, discussoes 
           </dl>
         )}
 
-        {p.quantidade > 0 && p.erro && <p className="aviso aviso-erro" role="alert">{p.erro}</p>}
+        {p.quantidade > 0 && (p.erro || erroProt) && <p className="aviso aviso-erro" role="alert">{p.erro || erroProt}</p>}
         {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
         {fechada && (
           <p className="aviso" role="status">
@@ -301,5 +411,50 @@ function ComoFunciona({ ativo, contrato }) {
         Por isso o ganho e a perda andam rápido, e dá para perder mais do que a margem depositada.
       </p>
     </section>
+  );
+}
+
+// Stops para a posição que já existe
+function ProtegerPosicao({ ativo, posicao, contrato, pendentes, fechada, aoCriar }) {
+  const [aberto, setAberto] = useState(false);
+  const [stop, setStop] = useState('');
+  const [gain, setGain] = useState('');
+  const [validade, setValidade] = useState('30');
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const comprado = posicao.quantidade > 0;
+  const total = Math.abs(posicao.quantidade);
+  const usados = Math.max(0, ...['futuro_stop', 'futuro_gain'].map((t) => pendentes.filter((o) => o.tipo === t).reduce((s, o) => s + o.quantidade, 0)));
+  const livre = Math.max(0, total - usados);
+  if (!livre) return null;
+  const s = lerPontos(stop); const g = lerPontos(gain);
+  const erroLocal = erroStops({ comprado, ref: Number(contrato.preco), stop: s, gain: g, ativo });
+
+  async function enviar(e) {
+    e.preventDefault();
+    if (fechada || erroLocal || !(s > 0 || g > 0)) return;
+    setEnviando(true); setErro('');
+    try {
+      await api.criarStopsFuturo({ ativo, quantidade: livre, stop: s || null, gain: g || null, validadeStops: Number(validade) });
+      setStop(''); setGain(''); setAberto(false);
+      await aoCriar(`Stops de ${livre} ${livre === 1 ? 'contrato' : 'contratos'} de ${posicao.contrato} cadastrados.`);
+    } catch (err) { setErro(err.message); } finally { setEnviando(false); }
+  }
+
+  if (!aberto) {
+    return <button type="button" className="botao botao-secundario-proteger" onClick={() => setAberto(true)}>Proteger posição (stop loss e stop gain)</button>;
+  }
+  return (
+    <form className="protecao" onSubmit={enviar}>
+      <strong>Proteger {livre} {livre === 1 ? 'contrato' : 'contratos'}</strong>
+      <CamposStops comprado={comprado} ativo={ativo} stop={stop} gain={gain} validade={validade}
+                   aoStop={setStop} aoGain={setGain} aoValidade={setValidade} referencia={Number(contrato.preco)}
+                   quantidade={livre} valorPonto={Number(contrato.valor_ponto)} />
+      {(erroLocal || erro) && <p className="aviso aviso-erro" role="alert">{erro || erroLocal}</p>}
+      {fechada && <p className="aviso" role="status">Stops só podem ser cadastrados das 19h às 9h.</p>}
+      <button className="botao botao-principal" disabled={fechada || enviando || !!erroLocal || !(s > 0 || g > 0)}>
+        {enviando ? 'Enviando…' : 'Cadastrar stops'}
+      </button>
+    </form>
   );
 }

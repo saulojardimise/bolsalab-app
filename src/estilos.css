@@ -1614,3 +1614,6 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .codigo-contrato strong { font-size: 1.15rem; color: var(--verde-texto); letter-spacing: 0.04em; }
 .codigo-contrato span { font-size: 0.8rem; color: var(--suave); }
 .exemplo-futuro { margin-top: 8px !important; padding: 10px 12px; border-radius: 12px; background: var(--verde-fundo); }
+
+.botao-secundario-proteger { margin-top: 8px; width: 100%; }
+.posicao-futuro .protecao { margin-top: 10px; }

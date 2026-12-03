@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { numero, reais } from '../lib/formato.js';
+import { pontos } from '../lib/futuros.js';
 import Termo from './Termo.jsx';
 
 // Ordens limitadas e stop loss que ainda esperam o preço.
@@ -11,6 +12,8 @@ export const TIPOS_PENDENTE = {
   stop_loss: { rotulo: 'Stop loss', termo: 'stop_loss', regra: 'vende se o preço cair a', classe: 'chip-stop' },
   recompra_stop: { rotulo: 'Stop loss (recompra)', termo: 'stop_loss', regra: 'recompra se o preço subir a', classe: 'chip-stop' },
   recompra_limitada: { rotulo: 'Stop gain (recompra)', termo: 'stop_gain', regra: 'recompra se o preço cair a', classe: 'chip-venda' },
+  futuro_stop: { rotulo: 'Stop loss', termo: 'stop_loss', regra: '', classe: 'chip-stop' },
+  futuro_gain: { rotulo: 'Stop gain', termo: 'stop_gain', regra: '', classe: 'chip-venda' },
 };
 
 const dataBR = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '');
@@ -42,12 +45,14 @@ export default function OrdensPendentes({ lista, liberada, aoCancelar, mostrarTi
               <span className="ordem-pendente-id">
                 <strong>
                   {mostrarTicker && (aoEscolher
-                    ? <button type="button" className="link" onClick={() => aoEscolher(o.ticker)}>{o.ticker}</button>
-                    : o.ticker)}{' '}
+                    ? <button type="button" className="link" onClick={() => aoEscolher(o.ticker)}>{o.contrato ?? o.ticker}</button>
+                    : (o.contrato ?? o.ticker))}{' '}
                   <span className={`chip-ordem ${t.classe}`}>{t.rotulo}</span>
                 </strong>
                 <small className="suave">
-                  {numero(o.quantidade)} × {t.regra} <span className="num">{reais(o.preco_alvo)}</span>
+                  {o.tipo.startsWith('futuro')
+                    ? <>{numero(o.quantidade)} {o.quantidade === 1 ? 'contrato' : 'contratos'} · zera se o preço {(o.tipo === 'futuro_stop') === (o.lado === 'venda') ? 'cair' : 'subir'} a <span className="num">{pontos(o.preco_alvo, o.ticker)} pt</span></>
+                    : <>{numero(o.quantidade)} × {t.regra} <span className="num">{reais(o.preco_alvo)}</span></>}
                   {o.situacao === 'aguardando' ? ' · vale quando a compra limitada executar' : ` · vale até ${dataBR(o.validade)}`}
                   {o.grupo && o.situacao === 'aberta' ? ' · ligada ao outro stop' : ''}
                 </small>

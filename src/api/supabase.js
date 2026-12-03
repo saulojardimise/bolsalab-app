@@ -403,6 +403,17 @@ export function criarApi(supabase, { urlRetorno } = {}) {
         p_stop: stop, p_gain: gain, p_validade_stops: validadeStops,
       }));
     },
+    // minicontratos: ordem já com stops, e stops para a posição que existe
+    async executarFuturoComProtecao({ ativo, lado, quantidade, stop = null, gain = null, validadeStops = 30 }) {
+      return checar(await supabase.rpc('executar_futuro_com_protecao', {
+        p_ativo: ativo, p_lado: lado, p_quantidade: quantidade, p_stop: stop, p_gain: gain, p_validade_stops: validadeStops,
+      }));
+    },
+    async criarStopsFuturo({ ativo, quantidade, stop = null, gain = null, validadeStops = 30 }) {
+      return checar(await supabase.rpc('criar_stops_futuro', {
+        p_ativo: ativo, p_quantidade: quantidade, p_stop: stop, p_gain: gain, p_validade_stops: validadeStops,
+      }));
+    },
     // compra a mercado ou venda a descoberto já com stop loss e/ou stop gain ligados
     async executarOrdemComProtecao({ ticker, tipo, quantidade, stop = null, gain = null, validadeStops = 30 }) {
       return checar(await supabase.rpc('executar_ordem_com_protecao', {

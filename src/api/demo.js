@@ -283,6 +283,14 @@ export function criarApiDemo() {
     if (gain) criadas.push(novaPendente({ ticker, tipo: vend ? 'recompra_limitada' : 'venda_limitada', quantidade: q, preco_alvo: r2(gain), validade, situacao, mae_id: mae }));
     if (criadas.length === 2) criadas.forEach((o) => { o.grupo = criadas[0].id; });
   };
+  const criarStopsFuturoDemo = (ativo, pos, q, stop, gain, dias) => {
+    const validade = new Date(Date.now() + Math.max(1, Number(dias)) * 864e5).toISOString().slice(0, 10);
+    const lado = pos.quantidade > 0 ? 'venda' : 'compra';
+    const criadas = [];
+    if (stop) criadas.push(novaPendente({ ticker: ativo, contrato: pos.contrato, lado, tipo: 'futuro_stop', quantidade: q, preco_alvo: stop, validade }));
+    if (gain) criadas.push(novaPendente({ ticker: ativo, contrato: pos.contrato, lado, tipo: 'futuro_gain', quantidade: q, preco_alvo: gain, validade }));
+    if (criadas.length === 2) criadas.forEach((o) => { o.grupo = criadas[0].id; });
+  };
   const reservadoDemo = () => estado.pendentes.filter((o) => o.situacao === 'aberta' && o.tipo === 'compra_limitada')
     .reduce((s2, o) => s2 + r2(o.preco_alvo * o.quantidade) + o.corretagem, 0);
   let avisosDemo = [
@@ -517,6 +525,19 @@ export function criarApiDemo() {
       ];
     },
     async marcarAvisoVisto(aviso) { estado.perfil.avisos_vistos = [...(estado.perfil.avisos_vistos ?? []), aviso]; },
+    async executarFuturoComProtecao({ ativo, lado: ladoOp, quantidade, stop = null, gain = null, validadeStops = 30 }) {
+      const r = await this.executarFuturo(ativo, ladoOp, quantidade);
+      const pos = estado.futuros.find((f) => f.ativo === ativo);
+      if (pos) criarStopsFuturoDemo(ativo, pos, Math.floor(Number(quantidade)), stop, gain, validadeStops);
+      return r;
+    },
+    async criarStopsFuturo({ ativo, quantidade, stop = null, gain = null, validadeStops = 30 }) {
+      await atraso(300);
+      if (!(await this.negociacaoLiberada())) throw new Error('Stops só podem ser cadastrados com a bolsa fechada.');
+      const pos = estado.futuros.find((f) => f.ativo === ativo);
+      if (!pos) throw new Error(`Você não tem posição em ${ativo}.`);
+      criarStopsFuturoDemo(ativo, pos, quantidade, stop, gain, validadeStops);
+    },
     async executarFuturo(ativo, ladoOp, quantidade) {
       await atraso(400);
       if (!(await this.negociacaoLiberada())) throw new Error('Negociação fechada. Liberada em dias úteis das 19h às 9h.');

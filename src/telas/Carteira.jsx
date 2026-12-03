@@ -214,7 +214,8 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
           </p>
         </section>
       )}
-      <OrdensAbertas dados={dados} versao={versao} aoEscolher={aoEscolher} />
+      <OrdensAbertas dados={dados} versao={versao}
+                     aoEscolher={(t) => (['WIN', 'WDO'].includes(t) ? aoAbrirFuturo?.(t) : aoEscolher(t))} />
       <ProventosCarteira versao={versao} />
       {aoRecomecar && <Recomecar aoRecomecar={aoRecomecar} />}
       </div>
