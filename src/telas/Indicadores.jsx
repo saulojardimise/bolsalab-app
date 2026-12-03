@@ -21,21 +21,16 @@ function grande(v) {
 }
 const dlEbitda = (x) => (x < 0 ? 'Caixa líquido' : vezes(x));
 
-// indicadores que dá para filtrar: [chave, rótulo, formato, faixas]
-// cada faixa: [id, rótulo, de (inclusive), até (exclusive)]; null = sem limite
+// indicadores que dá para filtrar: [chave, rótulo, formato, (livre), em porcentagem?]
+// o aluno digita o intervalo: de (inclusive) e até (inclusive); em branco = sem limite
 const FILTROS = [
-  ['pl', 'P/L', vezes, [['0-5', 'Até 5x', 0, 5], ['5-10', 'De 5x a 10x', 5, 10], ['10-15', 'De 10x a 15x', 10, 15],
-                        ['15-25', 'De 15x a 25x', 15, 25], ['25+', 'Acima de 25x', 25, null]]],
-  ['pvp', 'P/VP', vezes, [['0-1', 'Até 1x', 0, 1], ['1-2', 'De 1x a 2x', 1, 2], ['2-3', 'De 2x a 3x', 2, 3], ['3+', 'Acima de 3x', 3, null]]],
-  ['dy', 'Dividend yield', pct, [['0-2', 'Até 2%', 0, 0.02], ['2-5', 'De 2% a 5%', 0.02, 0.05], ['5-8', 'De 5% a 8%', 0.05, 0.08],
-                                 ['8-12', 'De 8% a 12%', 0.08, 0.12], ['12+', 'Acima de 12%', 0.12, null]]],
-  ['roe', 'ROE', pct, [['neg', 'Negativo', null, 0], ['0-10', 'De 0% a 10%', 0, 0.1], ['10-15', 'De 10% a 15%', 0.1, 0.15],
-                       ['15-20', 'De 15% a 20%', 0.15, 0.2], ['20+', 'Acima de 20%', 0.2, null]]],
-  ['margem_liquida', 'Margem líquida', pct, [['neg', 'Negativa', null, 0], ['0-10', 'De 0% a 10%', 0, 0.1],
-                                             ['10-20', 'De 10% a 20%', 0.1, 0.2], ['20+', 'Acima de 20%', 0.2, null]]],
-  ['ev_ebitda', 'EV/EBITDA', vezes, [['0-4', 'Até 4x', 0, 4], ['4-8', 'De 4x a 8x', 4, 8], ['8-12', 'De 8x a 12x', 8, 12], ['12+', 'Acima de 12x', 12, null]]],
-  ['divida_liquida_ebitda', 'Dívida líquida/EBITDA', dlEbitda, [['caixa', 'Caixa líquido (sem dívida líquida)', null, 0],
-                                             ['0-1', 'De 0x a 1x', 0, 1], ['1-2', 'De 1x a 2x', 1, 2], ['2-3', 'De 2x a 3x', 2, 3], ['3+', 'Acima de 3x', 3, null]]],
+  ['pl', 'P/L', vezes, null, false],
+  ['pvp', 'P/VP', vezes, null, false],
+  ['dy', 'Dividend yield', pct, null, true],
+  ['roe', 'ROE', pct, null, true],
+  ['margem_liquida', 'Margem líquida', pct, null, true],
+  ['ev_ebitda', 'EV/EBITDA', vezes, null, false],
+  ['divida_liquida_ebitda', 'Dívida líquida/EBITDA', dlEbitda, null, false],
 ];
 const BUSCA_FILTRO = Object.fromEntries(FILTROS.map((f) => [f[0], f]));
 const COLUNAS = ['pl', 'pvp', 'dy', 'roe'];   // sempre na lista; o indicador escolhido entra junto se não for um destes
@@ -115,21 +110,27 @@ export default function Indicadores({ dados, aoEscolher }) {
 function Filtrar({ linhas, aoEscolher }) {
   const [setor, setSetor] = useState('');
   const [indicador, setIndicador] = useState('pl');
-  const [faixa, setFaixa] = useState('');
+  const [de, setDe] = useState('');
+  const [ate, setAte] = useState('');
   const [ordem, setOrdem] = useState('dy');
   const setores = useMemo(() => [...new Set(linhas.map((l) => l.setor))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [linhas]);
-  const [, , , faixas] = BUSCA_FILTRO[indicador];
+  const [, , , , ehPct] = BUSCA_FILTRO[indicador];
+  const ler = (t) => {
+    const x = String(t).trim() === '' ? null : Number(String(t).replace(',', '.'));
+    return x == null || Number.isNaN(x) ? null : (ehPct ? x / 100 : x);
+  };
+  const minimo = ler(de);
+  const maximo = ler(ate);
+  const faixa = minimo != null || maximo != null;
   const colunas = COLUNAS.includes(indicador) ? COLUNAS : [...COLUNAS, indicador];
 
   const filtradas = useMemo(() => {
-    const f = faixas.find(([id]) => id === faixa);
     const out = linhas.filter((l) => {
       if (setor && l.setor !== setor) return false;
-      if (!f) return true;
+      if (!faixa) return true;
       const x = l.v[indicador];
       if (x == null || !Number.isFinite(x)) return false;    // sem o dado, fica de fora
-      const [, , de, ate] = f;
-      return (de == null || x >= de) && (ate == null || x < ate);
+      return (minimo == null || x >= minimo) && (maximo == null || x <= maximo);
     });
     const menor = ['pl', 'pvp', 'ev_ebitda', 'divida_liquida_ebitda'].includes(ordem);
     return out.sort((a, b) => {
@@ -139,7 +140,7 @@ function Filtrar({ linhas, aoEscolher }) {
       if (y == null || !Number.isFinite(y)) return -1;
       return menor ? x - y : y - x;
     });
-  }, [linhas, setor, indicador, faixas, faixa, ordem]);
+  }, [linhas, setor, indicador, faixa, minimo, maximo, ordem]);
 
   const algumFiltro = setor || faixa;
 
@@ -148,13 +149,18 @@ function Filtrar({ linhas, aoEscolher }) {
       <div className="indicadores-filtros cartao">
         <div className="campo-indicador">
           <span><Termo id={indicador}>Indicador</Termo></span>
-          <Seletor rotulo="Indicador" valor={indicador} aoMudar={(v) => { setIndicador(v); setFaixa(''); }}
+          <Seletor rotulo="Indicador" valor={indicador} aoMudar={(v) => { setIndicador(v); setDe(''); setAte(''); }}
                    opcoes={FILTROS.map(([k, r]) => [k, r])} />
         </div>
         <div className="campo-indicador">
-          <span>Faixa de valor</span>
-          <Seletor rotulo="Faixa de valor" valor={faixa} aoMudar={setFaixa}
-                   opcoes={[['', 'Qualquer valor'], ...faixas.map(([id, r]) => [id, r])]} />
+          <span>Intervalo{ehPct ? ' (%)' : ''}</span>
+          <div className="intervalo">
+            <input inputMode="decimal" autoComplete="off" placeholder="de" aria-label={`${BUSCA_FILTRO[indicador][1]} a partir de`}
+                   value={de} onChange={(e) => setDe(e.target.value.replace(/[^\d.,-]/g, ''))} />
+            <span aria-hidden="true">a</span>
+            <input inputMode="decimal" autoComplete="off" placeholder="até" aria-label={`${BUSCA_FILTRO[indicador][1]} até`}
+                   value={ate} onChange={(e) => setAte(e.target.value.replace(/[^\d.,-]/g, ''))} />
+          </div>
         </div>
         <div className="campo-indicador">
           <span>Setor</span>
@@ -168,13 +174,13 @@ function Filtrar({ linhas, aoEscolher }) {
         <p className="indicadores-contagem">
           <strong>{filtradas.length}</strong> de {linhas.length} ações
           {algumFiltro && (
-            <button type="button" className="link" onClick={() => { setSetor(''); setFaixa(''); }}>Limpar filtros</button>
+            <button type="button" className="link" onClick={() => { setSetor(''); setDe(''); setAte(''); }}>Limpar filtros</button>
           )}
         </p>
       </div>
 
       {filtradas.length === 0
-        ? <p className="vazio">Nenhuma ação nessa faixa{setor ? ' e nesse setor' : ''}. Tente outra faixa.</p>
+        ? <p className="vazio">Nenhuma ação nesse intervalo{setor ? ' e nesse setor' : ''}. Tente ampliar o intervalo.</p>
         : (
           <div className={`cartao tabela-indicadores ${colunas.length > 4 ? 'tabela-5' : ''}`} role="table" aria-label="Ações filtradas">
             <div className="ti-linha ti-cabecalho" role="row">
