@@ -201,7 +201,8 @@ export const GLOSSARIO = {
   divida_liquida_ebitda: {
     titulo: 'Dívida líquida / EBITDA',
     texto: 'Dívida menos o caixa, dividida pelo EBITDA (lucro operacional antes de juros, impostos, depreciação e amortização): '
-      + 'quantos anos de geração de caixa a empresa levaria para pagar o que deve. "Caixa líquido" quer dizer que ela tem mais dinheiro do que dívidas.',
+      + 'quantos anos de geração de caixa a empresa levaria para pagar o que deve. "Caixa líquido" quer dizer que ela tem mais dinheiro do que dívidas; '
+      + 'o número entre parênteses mostra o tamanho dessa sobra em relação ao EBITDA (−0,5x = caixa sobrando igual a meio ano de EBITDA).',
     exemplo: 'Dívida de R$ 30 bi, caixa de R$ 10 bi e EBITDA de R$ 10 bi: 2,0x.',
   },
   liquidez_corrente: {

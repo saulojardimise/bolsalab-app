@@ -79,7 +79,7 @@ const GRUPOS = [
   ] },
   { titulo: 'Dívida e risco', itens: [
     ['divida_pl', 'Dívida bruta / patrimônio', fmtX, true],
-    ['divida_liquida_ebitda', 'Dívida líquida / EBITDA', (x) => (x < 0 ? 'Caixa líquido' : fmtX(x)), true], ['liquidez_corrente', 'Liquidez corrente', (x) => fmtNum(x), true],
+    ['divida_liquida_ebitda', 'Dívida líquida / EBITDA', (x) => (x < 0 ? `Caixa líquido (−${fmtX(-x)})` : fmtX(x)), true], ['liquidez_corrente', 'Liquidez corrente', (x) => fmtNum(x), true],
     ['beta', 'Beta', (x) => fmtNum(x)],
   ] },
 ];

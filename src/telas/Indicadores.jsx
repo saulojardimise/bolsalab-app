@@ -19,7 +19,7 @@ function grande(v) {
   if (a >= 1e6) return `R$ ${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 0 })} mi`;
   return reais(v);
 }
-const dlEbitda = (x) => (x < 0 ? 'Caixa líquido' : vezes(x));
+const dlEbitda = (x) => (x < 0 ? `Caixa líquido (−${vezes(-x)})` : vezes(x));
 
 // indicadores que dá para filtrar: [chave, rótulo, formato, (livre), em porcentagem?]
 // o aluno digita o intervalo: de (inclusive) e até (inclusive); em branco = sem limite
