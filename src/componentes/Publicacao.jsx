@@ -175,10 +175,10 @@ export default function Publicacao({ p, aoEscolher, aoMudar, moderar = false, av
             </button>
           );
         })}
-        <button className="reacao reacao-comentarios" onClick={abrirCaixa} aria-label={`Comentar${p.comentarios ? `, ${p.comentarios} comentários` : ''}`}>
+        {moderar && <button className="reacao reacao-comentarios" onClick={abrirCaixa} aria-label={`Comentar${p.comentarios ? `, ${p.comentarios} comentários` : ''}`}>
           <Icone nome="comentario" tamanho={18} />
           <span className="num">{p.comentarios || ''}</span>
-        </button>
+        </button>}
       </div>
 
       {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
