@@ -572,6 +572,21 @@ export function criarApiDemo() {
       return { etapas: { [ticker]: { cadastro: `ok: ${ticker}, R$ 7,85`, historico: 'ok: 247 dias novos', fundamentos: 'ok (com Sobre a empresa)', proventos: 'ok: 4 do último ano' } } };
     },
     // demonstração: os mesmos fundamentos com variações por ação, para o filtro ter o que mostrar
+    async debentures() {
+      await atraso();
+      const hoje = new Date().toISOString().slice(0, 10);
+      const venc = (a) => `${new Date().getFullYear() + a}-06-15`;
+      return [
+        { codigo: 'AEGPB3', emissor: 'AEGEA SANEAMENTO E PARTICIPAÇÕES S/A', vencimento: venc(6), indexador: 'DI_MAIS', indice_texto: 'DI + 1,8%', taxa_indicativa: 6.71, pu: 890.81, pu_par: 85.6, duration: 812, data: hoje, data_emissao: '2022-08-22', juros_cada: '6 meses', amortizacao_cada: null, so_no_vencimento: false },
+        { codigo: 'CPGT19', emissor: 'COPEL GERAÇÃO E TRANSMISSÃO S/A', vencimento: venc(3), indexador: 'DI_MAIS', indice_texto: 'DI + 0,52%', taxa_indicativa: 0.45, pu: 1019.26, pu_par: 100.1, duration: 411, data: hoje, data_emissao: '2024-10-10', juros_cada: null, amortizacao_cada: null, so_no_vencimento: true },
+        { codigo: 'VALE29', emissor: 'VALE S.A.', vencimento: venc(9), indexador: 'IPCA', indice_texto: 'IPCA + 6,2%', taxa_indicativa: 7.05, pu: 1123.4, pu_par: 95.2, duration: 1650, data: hoje, data_emissao: '2023-03-15', juros_cada: '12 meses', amortizacao_cada: '12 meses', so_no_vencimento: false },
+        { codigo: 'RDOR14', emissor: 'REDE D\'OR SÃO LUIZ S.A.', vencimento: venc(2), indexador: 'DI_PCT', indice_texto: '108% do DI', taxa_indicativa: 104.2, pu: 1048.1, pu_par: 100.9, duration: 300, data: hoje, data_emissao: '2023-01-20', juros_cada: null, amortizacao_cada: null, so_no_vencimento: true },
+      ];
+    },
+    async debenturePrecos() {
+      await atraso();
+      return Array.from({ length: 30 }, (_, i) => ({ data: new Date(Date.now() - (30 - i) * 864e5).toISOString().slice(0, 10), pu: 1000 + i * 1.1 + Math.sin(i) * 3 }));
+    },
     async fundamentosTodos() {
       await atraso();
       const base = (await this.fundamentos('PETR4')).dados;

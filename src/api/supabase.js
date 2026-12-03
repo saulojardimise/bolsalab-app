@@ -495,6 +495,24 @@ export function criarApi(supabase, { urlRetorno } = {}) {
     },
     // indicadores fundamentalistas de uma ação (coleta semanal da brapi)
     // todas as ações de uma vez (tela de indicadores): só as partes usadas nas contas
+    // debêntures (renda fixa): foto mais recente e histórico de preço
+    async debentures() {
+      const todas = [];
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await supabase.from('debentures')
+          .select('codigo, emissor, vencimento, indexador, indice_texto, taxa_indicativa, pu, pu_par, duration, data, data_emissao, juros_cada, amortizacao_cada, so_no_vencimento')
+          .gte('vencimento', new Date().toISOString().slice(0, 10)).order('codigo').range(de, de + 999);
+        if (error) throw new Error(error.message);
+        todas.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      const ultima = todas.map((d) => d.data).sort().at(-1);
+      return todas.filter((d) => d.data === ultima);   // só as que estão no arquivo mais recente da ANBIMA
+    },
+    async debenturePrecos(codigo) {
+      return checar(await supabase.from('debentures_precos').select('data, pu, taxa_indicativa')
+        .eq('codigo', codigo).order('data').limit(400));
+    },
     async fundamentosTodos() {
       const { data, error } = await supabase.from('fundamentos')
         .select('ticker, atualizado_em, estatisticas:dados->estatisticas, quote:dados->quote, balanco:dados->balanco, dre:dados->dre')

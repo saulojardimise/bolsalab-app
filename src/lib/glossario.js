@@ -237,6 +237,28 @@ export const GLOSSARIO = {
       + 'e depois precisa comprá-las de volta (recompra) para devolver. Ganha se o preço cair; perde se subir.',
     exemplo: 'Vende 100 a R$ 20 (R$ 2.000) e recompra a R$ 17 (R$ 1.700): lucro de R$ 300, menos aluguel e corretagem.',
   },
+  debenture: {
+    titulo: 'Debênture',
+    texto: 'Título de dívida emitido por uma empresa: quem compra empresta dinheiro a ela e recebe juros, '
+      + 'que podem ser uma taxa mais o DI, uma porcentagem do DI, a inflação (IPCA) mais uma taxa, ou uma taxa fixa. '
+      + 'Rende mais que o Tesouro porque tem mais risco: não há garantia do FGC, e se a empresa quebrar o investidor pode perder dinheiro.',
+    exemplo: 'Uma debênture "DI + 1,5%" rende o CDI do período mais 1,5% ao ano.',
+  },
+  pu: {
+    titulo: 'PU (preço unitário)',
+    texto: 'O preço de um título de renda fixa, em reais. Sobe com os juros acumulados e oscila com a taxa do mercado: '
+      + 'quando a taxa exigida pelo mercado sobe, o PU cai, e vice-versa.',
+  },
+  taxa_indicativa: {
+    titulo: 'Taxa indicativa',
+    texto: 'A taxa que a ANBIMA calcula todo dia como referência de mercado para cada título, a partir de cotações de bancos e corretoras. '
+      + 'É a rentabilidade que um comprador teria hoje, levando o título até o vencimento.',
+  },
+  duration: {
+    titulo: 'Duration',
+    texto: 'Prazo médio, ponderado, em que o investidor recebe o dinheiro de volta (juros e principal). '
+      + 'Quanto maior a duration, mais o preço oscila quando as taxas do mercado mudam.',
+  },
   ordem_limitada: {
     titulo: 'Ordem limitada',
     texto: 'Ordem que espera o preço chegar onde você quer. Na compra limitada, você diz o preço máximo que aceita pagar; '

@@ -1,4 +1,5 @@
 import Seletor from '../componentes/Seletor.jsx';
+import Debentures from '../componentes/Debentures.jsx';
 import { useMemo, useState } from 'react';
 import { diaMes, pct, reais, tendencia } from '../lib/formato.js';
 import { lado, pontos } from '../lib/futuros.js';
@@ -14,7 +15,7 @@ const SECOES = [
   ['futuros', 'Futuros'],
   ['etfs', 'ETFs'],
   ['bdrs', 'BDRs'],
-  ['tesouro', 'Tesouro'],
+  ['tesouro', 'Renda fixa'],
 ];
 
 const lerSecao = () => {
@@ -57,7 +58,7 @@ export default function Mercado({ dados, linhas, aoEscolher, aoAbrirFuturo }) {
       )}
 
       {secao === 'tesouro' && temTesouro
-        ? <ListaTesouro dados={dados} aoEscolher={aoEscolher} />
+        ? <RendaFixa dados={dados} aoEscolher={aoEscolher} />
         : secao === 'futuros' && temFuturos
         ? <Futuros dados={dados} aoAbrirFuturo={aoAbrirFuturo} />
         : secao === 'bdrs' && temBdrs
@@ -207,5 +208,22 @@ function ListaTesouro({ dados, aoEscolher }) {
         desce com os juros: é a <Termo id="marcacao_mercado">marcação a mercado</Termo>.
       </p>
     </section>
+  );
+}
+
+// Renda fixa: Tesouro Direto ou debêntures, escolhidos numa caixa de seleção
+const TIPOS_RF = [['tesouro', 'Tesouro Direto'], ['debentures', 'Debêntures']];
+function RendaFixa({ dados, aoEscolher }) {
+  const [tipo, setTipoEstado] = useState(() => {
+    try { return sessionStorage.getItem('bolsalab:renda-fixa') || 'tesouro'; } catch { return 'tesouro'; }
+  });
+  const setTipo = (t) => { setTipoEstado(t); try { sessionStorage.setItem('bolsalab:renda-fixa', t); } catch { /* sem armazenamento */ } };
+  return (
+    <>
+      <div className="seletor-renda-fixa">
+        <Seletor rotulo="Tipo de renda fixa" valor={tipo} aoMudar={setTipo} opcoes={TIPOS_RF} />
+      </div>
+      {tipo === 'debentures' ? <Debentures /> : <ListaTesouro dados={dados} aoEscolher={aoEscolher} />}
+    </>
   );
 }

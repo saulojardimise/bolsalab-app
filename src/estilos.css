@@ -1627,3 +1627,22 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
   /* setor e ordenação ocupam a linha toda (os nomes não ficam cortados) */
   .indicadores-filtros .campo-indicador:nth-child(n+3) { grid-column: 1 / -1; }
 }
+
+/* -------------------------------------------------------- renda fixa / debêntures */
+.seletor-renda-fixa { max-width: 360px; }
+.filtros-debentures { display: grid; gap: 10px; }
+.so-vencimento { font-weight: 600; }
+.contagem-debentures { margin: 0; font-size: 0.88rem; }
+.lista-debentures { list-style: none; margin: 0; padding: 4px 0; }
+.lista-debentures > li { border-top: 1px solid var(--linha); }
+.lista-debentures > li:first-child { border-top: 0; }
+.deb-linha { width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 16px;
+  background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.deb-id, .deb-taxa { display: grid; gap: 2px; min-width: 0; }
+.deb-id small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deb-taxa { text-align: right; flex: none; }
+.deb-detalhe { padding: 0 16px 14px; display: grid; gap: 10px; }
+@media (min-width: 1024px) {
+  .filtros-debentures { grid-template-columns: minmax(0, 1fr) 220px 220px; align-items: center; }
+  .filtros-debentures .so-vencimento { grid-column: 1 / -1; }
+}

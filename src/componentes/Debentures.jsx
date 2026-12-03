@@ -1,0 +1,146 @@
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../api/index.js';
+import { diaMes, reais } from '../lib/formato.js';
+import Seletor from './Seletor.jsx';
+import Termo from './Termo.jsx';
+import Grafico from './Grafico.jsx';
+import Icone from './Icone.jsx';
+
+// Debêntures: taxas e preços indicativos da ANBIMA, com as características do SND.
+
+const INDEXADORES_DEB = [
+  ['', 'Todos os indexadores'], ['DI_MAIS', 'DI + taxa'], ['DI_PCT', '% do DI'], ['IPCA', 'IPCA + taxa'], ['PRE', 'Prefixado'], ['IGPM', 'IGP-M + taxa'],
+];
+const ORDENS_DEB = [['emissor', 'Emissor (A a Z)'], ['taxa', 'Maior taxa'], ['vencimento', 'Vencimento mais próximo'], ['duration', 'Menor duration']];
+
+const dataBR = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—');
+const taxaFmt = (v) => (v == null ? '—' : `${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`);
+const anos = (du) => (du == null ? '—' : `${(Number(du) / 252).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} anos`);
+const tirarAcento = (s) => (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// "DI + 0,88%" a partir do indexador e da taxa indicativa de hoje
+function taxaHoje(d) {
+  const t = taxaFmt(d.taxa_indicativa);
+  if (d.taxa_indicativa == null) return d.indice_texto ?? '—';
+  if (d.indexador === 'DI_MAIS') return `DI + ${t}`;
+  if (d.indexador === 'DI_PCT') return `${t} do DI`;
+  if (d.indexador === 'IPCA') return `IPCA + ${t}`;
+  if (d.indexador === 'IGPM') return `IGP-M + ${t}`;
+  if (d.indexador === 'PRE') return `${t} ao ano`;
+  return t;
+}
+
+export default function Debentures() {
+  const [lista, setLista] = useState(null);
+  const [erro, setErro] = useState('');
+  const [busca, setBusca] = useState('');
+  const [indexador, setIndexador] = useState('');
+  const [ordem, setOrdem] = useState('emissor');
+  const [soVencimento, setSoVencimento] = useState(false);
+  const [aberta, setAberta] = useState(null);
+
+  useEffect(() => {
+    let vivo = true;
+    api.debentures().then((l) => vivo && setLista(l)).catch((e) => vivo && setErro(e.message));
+    return () => { vivo = false; };
+  }, []);
+
+  const filtradas = useMemo(() => {
+    if (!lista) return [];
+    const q = tirarAcento(busca.trim());
+    const out = lista.filter((d) => (!indexador || d.indexador === indexador)
+      && (!soVencimento || d.so_no_vencimento)
+      && (!q || tirarAcento(`${d.codigo} ${d.emissor}`).includes(q)));
+    const chave = {
+      emissor: (a, b) => a.emissor.localeCompare(b.emissor, 'pt-BR') || a.codigo.localeCompare(b.codigo),
+      taxa: (a, b) => (b.taxa_indicativa ?? -1e9) - (a.taxa_indicativa ?? -1e9),
+      vencimento: (a, b) => String(a.vencimento ?? '9999').localeCompare(String(b.vencimento ?? '9999')),
+      duration: (a, b) => (a.duration ?? 1e9) - (b.duration ?? 1e9),
+    }[ordem];
+    return out.sort(chave);
+  }, [lista, busca, indexador, ordem, soVencimento]);
+
+  if (erro) return <p className="vazio">As debêntures ainda não foram carregadas.</p>;
+  if (!lista) return <p className="carregando" aria-busy="true">Carregando debêntures…</p>;
+  if (!lista.length) return <p className="vazio">As debêntures ainda não foram carregadas.</p>;
+  const dataRef = lista.map((d) => d.data).sort().at(-1);
+  const mostrar = filtradas.slice(0, 80);
+
+  return (
+    <section className="secao-mercado debentures" aria-labelledby="titulo-debentures">
+      <h2 id="titulo-debentures" className="secao-titulo"><Termo id="debenture">Debêntures</Termo></h2>
+      <p className="suave">
+        Títulos de dívida de empresas: você empresta para a empresa e recebe juros. Taxas e preços indicativos da ANBIMA de {diaMes(dataRef)}.
+      </p>
+
+      <div className="filtros filtros-debentures">
+        <label className="busca">
+          <Icone nome="busca" tamanho={20} />
+          <input aria-label="Buscar debênture" type="search" placeholder="Buscar empresa ou código" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </label>
+        <Seletor rotulo="Indexador" valor={indexador} aoMudar={setIndexador} opcoes={INDEXADORES_DEB} />
+        <Seletor rotulo="Ordenar por" valor={ordem} aoMudar={setOrdem} opcoes={ORDENS_DEB} />
+        <label className="protecao-ligar so-vencimento">
+          <input type="checkbox" checked={soVencimento} onChange={(e) => setSoVencimento(e.target.checked)} />
+          Só as que pagam tudo no vencimento
+        </label>
+      </div>
+      <p className="suave contagem-debentures">{filtradas.length} debêntures{filtradas.length > mostrar.length ? ` (mostrando ${mostrar.length}; use a busca para achar outras)` : ''}</p>
+
+      <ul className="cartao lista-debentures">
+        {mostrar.map((d) => (
+          <li key={d.codigo}>
+            <button type="button" className="deb-linha" aria-expanded={aberta === d.codigo}
+                    onClick={() => setAberta(aberta === d.codigo ? null : d.codigo)}>
+              <span className="deb-id">
+                <strong>{d.codigo}</strong>
+                <small className="suave">{d.emissor}</small>
+              </span>
+              <span className="deb-taxa">
+                <strong className="num">{taxaHoje(d)}</strong>
+                <small className="suave">vence {dataBR(d.vencimento)}</small>
+              </span>
+            </button>
+            {aberta === d.codigo && <DetalheDebenture d={d} />}
+          </li>
+        ))}
+      </ul>
+      <p className="nota">
+        Taxas e preços indicativos (referência do mercado), publicados pela ANBIMA a cada dia útil; características do cadastro do SND.
+        Debêntures não têm a garantia do FGC: se a empresa quebrar, o investidor pode perder dinheiro. Nada aqui é recomendação de investimento.
+      </p>
+    </section>
+  );
+}
+
+function DetalheDebenture({ d }) {
+  const [historico, setHistorico] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    api.debenturePrecos(d.codigo).then((h) => vivo && setHistorico(h)).catch(() => vivo && setHistorico([]));
+    return () => { vivo = false; };
+  }, [d.codigo]);
+  const pontos = (historico ?? []).map((h) => ({ data: h.data, valor: Number(h.pu) }));
+
+  return (
+    <div className="deb-detalhe">
+      <dl className="estatisticas">
+        <div><dt><Termo id="pu">Preço (PU)</Termo></dt><dd className="num">{reais(d.pu)}</dd></div>
+        <div><dt><Termo id="taxa_indicativa">Taxa de hoje</Termo></dt><dd className="num">{taxaHoje(d)}</dd></div>
+        <div><dt>Taxa da emissão</dt><dd className="num">{d.indice_texto ?? '—'}</dd></div>
+        <div><dt>Vencimento</dt><dd>{dataBR(d.vencimento)}</dd></div>
+        <div><dt><Termo id="duration">Duration</Termo></dt><dd className="num">{anos(d.duration)}</dd></div>
+        <div><dt>Emissão</dt><dd>{dataBR(d.data_emissao)}</dd></div>
+        <div><dt>Juros</dt><dd>{d.so_no_vencimento == null ? '—' : d.juros_cada ? `a cada ${d.juros_cada}` : 'no vencimento'}</dd></div>
+        <div><dt>Amortização</dt><dd>{d.so_no_vencimento == null ? '—' : d.amortizacao_cada ? `a cada ${d.amortizacao_cada}` : 'no vencimento'}</dd></div>
+      </dl>
+      {pontos.length > 1 && <Grafico pontos={pontos} altura={120} rotulo={`Preço de ${d.codigo}`} formatar={(v) => reais(v)} />}
+      <p className="nota">
+        {d.so_no_vencimento
+          ? 'Paga juros e devolve o dinheiro só no vencimento: até lá, o preço vai subindo com os juros e oscila com a taxa do mercado.'
+          : 'Paga juros (ou devolve parte do valor) ao longo do caminho; no dia do pagamento, o preço cai na mesma medida.'}
+        {d.pu_par != null && ` Hoje ela vale ${Number(d.pu_par).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% do valor "no par".`}
+      </p>
+    </div>
+  );
+}
