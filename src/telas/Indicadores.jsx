@@ -6,7 +6,7 @@ import Seletor from '../componentes/Seletor.jsx';
 import Termo from '../componentes/Termo.jsx';
 import Logo from '../componentes/Logo.jsx';
 
-// Indicadores: filtrar as ações por P/L, dividend yield, ROE e dívida, e comparar duas lado a lado.
+// Indicadores: filtrar as ações por P/L, dividend yield, ROE e P/VP, e comparar duas lado a lado.
 // Usa os fundamentos da brapi (coleta semanal), o preço de fechamento e os proventos dos últimos 12 meses.
 
 const pct = (f) => `${(f * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
@@ -26,7 +26,7 @@ const FILTROS = [
   ['pl', 'P/L', vezes, 'max', false, 'P/L até'],
   ['dy', 'Dividend yield', pct, 'min', true, 'Dividend yield a partir de (%)'],
   ['roe', 'ROE', pct, 'min', true, 'ROE a partir de (%)'],
-  ['divida_liquida_ebitda', 'Dív. líq./EBITDA', dlEbitda, 'max', false, 'Dívida líquida/EBITDA até'],
+  ['pvp', 'P/VP', vezes, 'max', false, 'P/VP até'],
 ];
 
 // linhas da comparação: [chave, rótulo, formato]
@@ -48,7 +48,7 @@ const COMPARAR = [
 
 const ORDENS = [
   ['dy', 'Maior dividend yield'], ['pl', 'Menor P/L'], ['roe', 'Maior ROE'],
-  ['divida_liquida_ebitda', 'Menor dívida líquida/EBITDA'], ['ticker', 'Código (A a Z)'],
+  ['pvp', 'Menor P/VP'], ['ticker', 'Código (A a Z)'],
 ];
 
 const lerNumero = (t) => (String(t).trim() === '' ? null : Number(String(t).replace(',', '.')));
@@ -103,7 +103,7 @@ export default function Indicadores({ dados, aoEscolher }) {
 
 function Filtrar({ linhas, aoEscolher }) {
   const [setor, setSetor] = useState('');
-  const [limites, setLimites] = useState({ pl: '', dy: '', roe: '', divida_liquida_ebitda: '' });
+  const [limites, setLimites] = useState({ pl: '', dy: '', roe: '', pvp: '' });
   const [ordem, setOrdem] = useState('dy');
   const setores = useMemo(() => [...new Set(linhas.map((l) => l.setor))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [linhas]);
 
@@ -122,7 +122,7 @@ function Filtrar({ linhas, aoEscolher }) {
       return true;
     });
     const val = (l) => l.v[ordem];
-    const menor = ['pl', 'divida_liquida_ebitda'].includes(ordem);
+    const menor = ['pl', 'pvp'].includes(ordem);
     return out.sort((a, b) => {
       if (ordem === 'ticker') return a.ticker.localeCompare(b.ticker);
       const x = val(a); const y = val(b);
@@ -156,7 +156,7 @@ function Filtrar({ linhas, aoEscolher }) {
         <p className="indicadores-contagem">
           <strong>{filtradas.length}</strong> de {linhas.length} ações
           {algumFiltro && (
-            <button type="button" className="link" onClick={() => { setSetor(''); setLimites({ pl: '', dy: '', roe: '', divida_liquida_ebitda: '' }); }}>
+            <button type="button" className="link" onClick={() => { setSetor(''); setLimites({ pl: '', dy: '', roe: '', pvp: '' }); }}>
               Limpar filtros
             </button>
           )}
