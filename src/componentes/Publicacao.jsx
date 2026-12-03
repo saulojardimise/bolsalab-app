@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/index.js';
 import { quando } from '../lib/noticias.js';
 import { pct, tendencia } from '../lib/formato.js';
-import { REACOES, desdeOperacao, nomeCurto, partesOperacao, resumoReacoes } from '../lib/comunidade.js';
+import { REACOES, desdeOperacao, nomeCurto, partesOperacao } from '../lib/comunidade.js';
 import Avatar from './Avatar.jsx';
 import BotaoPessoa from './BotaoPessoa.jsx';
 import { idDaPessoa } from '../lib/pessoa.js';
@@ -17,7 +17,7 @@ const VISIVEIS = 2;
 export default function Publicacao({ p, aoEscolher, aoMudar, moderar = false, avisar, destaque = null }) {
   const [comentarios, setComentarios] = useState(p.lista_comentarios ?? null);
   const [todos, setTodos] = useState(Boolean(destaque));
-  const [escrevendo, setEscrevendo] = useState(false);
+  const [escrevendo, setEscrevendo] = useState(!moderar);   // a caixa de comentário fica sempre à vista
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
@@ -26,7 +26,6 @@ export default function Publicacao({ p, aoEscolher, aoMudar, moderar = false, av
 
   const desde = desdeOperacao(p);
   const frase = partesOperacao(p);
-  const { total } = resumoReacoes(p.reacoes);
 
   async function carregarComentarios() {
     try { setComentarios(await api.comentarios(p.id)); } catch (e) { setErro(e.message); }
@@ -181,7 +180,6 @@ export default function Publicacao({ p, aoEscolher, aoMudar, moderar = false, av
           <span className="num">{p.comentarios || ''}</span>
         </button>
       </div>
-      {total === 0 && !p.comentarios && !moderar && <p className="nota publicacao-convite">Seja o primeiro a reagir ou comentar.</p>}
 
       {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
 
