@@ -509,6 +509,11 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       const ultima = todas.map((d) => d.data).sort().at(-1);
       return todas.filter((d) => d.data === ultima);   // só as que estão no arquivo mais recente da ANBIMA
     },
+    async debenture(codigo) {
+      const { data, error } = await supabase.from('debentures').select('*').eq('codigo', codigo).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
     async debenturePrecos(codigo) {
       return checar(await supabase.from('debentures_precos').select('data, pu, taxa_indicativa')
         .eq('codigo', codigo).order('data').limit(400));

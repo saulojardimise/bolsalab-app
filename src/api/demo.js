@@ -43,6 +43,8 @@ const EMPRESAS = [
   ['JOGO11', 'Investo Games e eSports', 'Exterior', 9.12, 9.2, 'etf', 'Reúne empresas de jogos eletrônicos e esportes digitais, como Nintendo, Sony e Roblox. Depende de lançamentos e de modas, e é um setor só, então é pouco diversificado.', 'Videogames e eSports', 'Alto: concentrado em um setor só.'],
   ['IMAB11', 'It Now IMA-B', 'Renda fixa', 85.4, 85.31, 'etf', 'Carteira de títulos do Tesouro que pagam a inflação (IPCA) mais juros, como o Tesouro IPCA+. É renda fixa, mas o preço muda todo dia: cai quando os juros do mercado sobem e sobe quando eles caem.', 'Tesouro IPCA+: protege da inflação', 'Baixo a médio.'],
   ['FIXA11', 'Mirae Renda Fixa Pré', 'Renda fixa', 11.02, 11.0, 'etf', 'Acompanha títulos com a taxa definida na compra, como o Tesouro Prefixado. O preço sobe quando o mercado passa a esperar juros menores e cai quando espera juros maiores.', 'Títulos prefixados: ganha se os juros caem', 'Médio.'],
+  ['CPGT19', 'Copel GT', 'Debêntures', 1019.26, 1018.95, 'debenture'],
+  ['RDOR14', 'Rede D\'Or', 'Debêntures', 1048.1, 1047.7, 'debenture'],
   ['GOLD11', 'Trend Ouro', 'Commodities', 18.4, 18.1, 'etf', 'Acompanha o preço do ouro em reais. O ouro costuma se valorizar em crises e momentos de incerteza, e também sobe com o dólar. Não paga dividendos: o ganho vem só da variação do preço.', 'Ouro: proteção em crises', 'Médio.'],
   ['BBOI11', 'Investo Boi Gordo', 'Commodities', 9.35, 9.4, 'etf', 'Acompanha os contratos futuros de boi gordo da B3. Sobe e desce com a oferta de gado, o preço da carne e as exportações. É uma forma de investir no agronegócio.', 'Preço do boi gordo', 'Alto.'],
   ['BITC11', 'QR Bitcoin', 'Criptoativos', 96.5, 92.8, 'etf', 'Acompanha o preço do bitcoin em reais, sem precisar de carteira digital ou corretora de cripto. Pode subir ou cair 10% em poucos dias.', 'Bitcoin, a maior criptomoeda', 'Muito alto.'],
@@ -582,6 +584,9 @@ export function criarApiDemo() {
         { codigo: 'VALE29', emissor: 'VALE S.A.', vencimento: venc(9), indexador: 'IPCA', indice_texto: 'IPCA + 6,2%', taxa_indicativa: 7.05, pu: 1123.4, pu_par: 95.2, duration: 1650, data: hoje, data_emissao: '2023-03-15', juros_cada: '12 meses', amortizacao_cada: '12 meses', so_no_vencimento: false },
         { codigo: 'RDOR14', emissor: 'REDE D\'OR SÃO LUIZ S.A.', vencimento: venc(2), indexador: 'DI_PCT', indice_texto: '108% do DI', taxa_indicativa: 104.2, pu: 1048.1, pu_par: 100.9, duration: 300, data: hoje, data_emissao: '2023-01-20', juros_cada: null, amortizacao_cada: null, so_no_vencimento: true },
       ];
+    },
+    async debenture(codigo) {
+      return (await this.debentures()).find((d) => d.codigo === codigo) ?? null;
     },
     async debenturePrecos() {
       await atraso();

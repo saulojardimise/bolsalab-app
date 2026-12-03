@@ -7,6 +7,8 @@ import { noPeriodo } from '../lib/periodos.js';
 import { diaMes, diaSemanaMes, numero, pct, reais, reaisComSinal, tendencia, volume } from '../lib/formato.js';
 import Grafico from '../componentes/Grafico.jsx';
 import Candles from '../componentes/Candles.jsx';
+import { DebentureResumo } from '../componentes/Debentures.jsx';
+import { ehDebenture } from '../lib/debentures.js';
 import { PrecoAgora } from '../componentes/Hoje.jsx';
 import { acaoAgora } from '../lib/intradia.js';
 import Periodos from '../componentes/Periodos.jsx';
@@ -24,6 +26,7 @@ const resultadoPct = (v) => (Number(v.garantia) > 0 ? (Number(v.resultado) / Num
 
 export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecutar, discussoes = {} }) {
   const empresa = dados.mercado.find((e) => e.ticker === ticker);
+  const deb = ehDebenture(ticker);   // debênture: só o PU do dia (sem candles, máxima, mínima, volume)
   const comprada = dados.carteira.find((p) => p.ticker === ticker);
   const vendida = dados.vendidas.find((v) => v.ticker === ticker);
 
@@ -99,33 +102,33 @@ export default function Acao({ ticker, operacaoInicial, dados, aoVoltar, aoExecu
             <span className="suave">no último pregão</span>
           </p>
         )}
-        <PrecoAgora agora={acaoAgora(dados.intradia, empresa)} />
+        {!deb && <PrecoAgora agora={acaoAgora(dados.intradia, empresa)} />}
 
         {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
-        <div className="tipo-grafico" role="group" aria-label="Tipo de gráfico">
+        {!deb && <div className="tipo-grafico" role="group" aria-label="Tipo de gráfico">
           <button aria-pressed={tipoGrafico === 'linha'} onClick={() => trocarGrafico('linha')}>Linha</button>
           <button aria-pressed={tipoGrafico === 'candles'} onClick={() => trocarGrafico('candles')}>Candles</button>
           <Termo id="candlestick" />
-        </div>
+        </div>}
         {!pontos ? <div className="grafico" style={{ height: 200 }} aria-busy="true" />
-          : tipoGrafico === 'candles'
+          : tipoGrafico === 'candles' && !deb
             ? <Candles velas={velas} altura={220} rotulo={`Candles de ${ticker}`} />
             : <Grafico pontos={pontos} altura={200} rotulo={`Fechamentos de ${ticker}`} />}
         <Periodos valor={periodo} aoTrocar={setPeriodo} desde={historico?.[0]?.data} />
 
-        <dl className="estatisticas">
+        {deb ? <DebentureResumo ticker={ticker} nome={empresa.nome} preco={empresa.preco} comprada={comprada} /> : <dl className="estatisticas">
           <div><dt><Termo id="abertura">Abertura</Termo></dt><dd className="num">{empresa.abertura ? reais(empresa.abertura) : '–'}</dd></div>
           <div><dt><Termo id="maxima">Máxima</Termo></dt><dd className="num">{empresa.maxima ? reais(empresa.maxima) : '–'}</dd></div>
           <div><dt><Termo id="minima">Mínima</Termo></dt><dd className="num">{empresa.minima ? reais(empresa.minima) : '–'}</dd></div>
           <div><dt><Termo id="fechamento">Fechamento</Termo></dt><dd className="num">{reais(empresa.preco)}</dd></div>
           <div><dt><Termo id="variacao">Variação</Termo></dt><dd className={`num ${tendencia(empresa.variacao_pct)}`}>{empresa.variacao_pct != null ? pct(empresa.variacao_pct) : '–'}</dd></div>
           <div><dt><Termo id="volume">Volume</Termo></dt><dd className="num">{empresa.volume ? volume(empresa.volume) : '–'}</dd></div>
-        </dl>
+        </dl>}
       </section>
 
-        <SobreEmpresa ticker={ticker} />
-        <Fundamentos ticker={ticker} preco={empresa.preco} />
-        <ProventosAtivo ticker={ticker} />
+        {!deb && <SobreEmpresa ticker={ticker} />}
+        {!deb && <Fundamentos ticker={ticker} preco={empresa.preco} />}
+        {!deb && <ProventosAtivo ticker={ticker} />}
         </div>
 
         <div className="coluna coluna-b">

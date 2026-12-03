@@ -1662,3 +1662,5 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 @keyframes abertura-barra { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .abertura-barra::before { animation: none; } }
 .abas-boleta > button:only-child { grid-column: 1 / -1; flex: 1; }
+
+.deb-faltam { display: block; font-weight: 400; }

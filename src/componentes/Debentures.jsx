@@ -130,7 +130,7 @@ function DetalheDebenture({ d, negociavel, tem, aoNegociar }) {
         <div><dt><Termo id="pu">Preço (PU)</Termo></dt><dd className="num">{reais(d.pu)}</dd></div>
         <div><dt><Termo id="taxa_indicativa">Taxa de hoje</Termo></dt><dd className="num">{taxaHoje(d)}</dd></div>
         <div><dt>Taxa da emissão</dt><dd className="num">{d.indice_texto ?? '—'}</dd></div>
-        <div><dt>Vencimento</dt><dd>{dataBR(d.vencimento)}</dd></div>
+        <div><dt>Vencimento</dt><dd>{dataBR(d.vencimento)} <small className="suave deb-faltam">{faltam(d.vencimento)}</small></dd></div>
         <div><dt><Termo id="duration">Duration</Termo></dt><dd className="num">{anos(d.duration)}</dd></div>
         <div><dt>Emissão</dt><dd>{dataBR(d.data_emissao)}</dd></div>
         <div><dt>Juros</dt><dd>{d.so_no_vencimento == null ? '—' : d.juros_cada ? `a cada ${d.juros_cada}` : 'no vencimento'}</dd></div>
@@ -149,5 +149,48 @@ function DetalheDebenture({ d, negociavel, tem, aoNegociar }) {
           </button>
         : <p className="nota">No BolsaLab, dá para negociar só as debêntures que pagam juros e devolvem o dinheiro apenas no vencimento (marcadas como "negociável").</p>}
     </div>
+  );
+}
+
+// Página da debênture (no lugar de abertura/máxima/mínima): dados de renda fixa e o risco
+function faltam(venc) {
+  if (!venc) return '';
+  const dias = Math.round((new Date(`${venc}T12:00:00`) - Date.now()) / 864e5);
+  if (dias <= 0) return 'vence hoje';
+  if (dias < 60) return `faltam ${dias} dias`;
+  const meses = Math.round(dias / 30.4);
+  if (meses < 24) return `faltam ${meses} meses`;
+  return `faltam ${(dias / 365).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} anos`;
+}
+
+export function DebentureResumo({ ticker, nome, preco, comprada }) {
+  const [d, setD] = useState(undefined);
+  useEffect(() => {
+    let vivo = true;
+    api.debenture(ticker).then((x) => vivo && setD(x)).catch(() => vivo && setD(null));
+    return () => { vivo = false; };
+  }, [ticker]);
+  if (d === undefined) return <div className="estatisticas" aria-busy="true" style={{ minHeight: 120 }} />;
+  if (!d) return null;
+  const rent = comprada && Number(comprada.preco_medio) > 0 ? Number(preco) / Number(comprada.preco_medio) - 1 : null;
+  const pctFmt = (f) => `${f >= 0 ? '+' : '−'}${Math.abs(f * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+  return (
+    <>
+      <dl className="estatisticas">
+        <div><dt><Termo id="taxa_indicativa">Taxa de hoje</Termo></dt><dd className="num">{taxaHoje(d)}</dd></div>
+        <div><dt>Taxa da emissão</dt><dd className="num">{d.indice_texto ?? '—'}</dd></div>
+        <div><dt>Vencimento</dt><dd>{dataBR(d.vencimento)} <small className="suave deb-faltam">{faltam(d.vencimento)}</small></dd></div>
+        <div><dt><Termo id="duration">Duration</Termo></dt><dd className="num">{anos(d.duration)}</dd></div>
+        <div><dt>Juros e amortização</dt><dd>só no vencimento</dd></div>
+        {rent != null
+          ? <div><dt>Desde a sua compra</dt><dd className={`num ${rent >= 0 ? 'alta' : 'baixa'}`}>{pctFmt(rent)}</dd></div>
+          : <div><dt>Emissão</dt><dd>{dataBR(d.data_emissao)}</dd></div>}
+      </dl>
+      <p className="nota">
+        <Termo id="pu">PU</Termo> indicativo da ANBIMA de {dataBR(d.data)}. Uma debênture é um empréstimo para a empresa{nome ? ` (${nome})` : ''}:
+        quem compra recebe o valor e os juros no vencimento. Até lá, o preço sobe com os juros acumulados e oscila com a taxa do mercado
+        (se a taxa exigida sobe, o preço cai). Não tem a garantia do FGC: se a empresa quebrar, o investidor pode perder dinheiro.
+      </p>
+    </>
   );
 }
