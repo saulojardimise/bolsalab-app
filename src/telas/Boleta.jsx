@@ -184,7 +184,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
       {tipoPendente && (
         <div className="campos-ordem">
           <label>
-            {tipoPendente === 'compra_limitada' ? 'Preço limite (R$)' : tipoPendente.includes('stop') ? 'Preço do stop (R$)' : 'Preço do alvo (R$)'}
+            {tipoPendente === 'compra_limitada' ? 'Preço limite (R$)' : tipoPendente.includes('stop') ? 'Stop loss (R$)' : 'Stop gain (R$)'}
             <input inputMode="decimal" autoComplete="off" placeholder={precoBR(Number(empresa.preco))}
                    value={alvo} onChange={(e) => setAlvo(e.target.value.replace(/[^\d.,]/g, ''))} />
           </label>
@@ -270,10 +270,10 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
       {tipoPendente && (
         <p className="nota">
           {tipoPendente === 'compra_limitada' && <>Compra se o preço chegar ao limite ou abaixo, pelo preço limite. O valor fica <Termo id="saldo_reservado">reservado</Termo> até a ordem ser executada, cancelada ou vencer.</>}
-          {tipoPendente === 'venda_limitada' && 'Vende se o preço subir ao alvo ou acima, pelo preço do alvo.'}
+          {tipoPendente === 'venda_limitada' && 'Vende se o preço subir ao stop gain ou acima, pelo preço do stop gain.'}
           {tipoPendente === 'stop_loss' && 'Vende se o preço cair ao stop ou abaixo. A venda sai pelo preço do momento, que pode ficar abaixo do stop se a ação cair rápido ou já abrir mais baixa.'}
           {tipoPendente === 'recompra_stop' && 'Recompra se o preço subir ao stop ou acima, para limitar o prejuízo. A recompra sai pelo preço do momento, que pode ficar acima do stop se a ação subir rápido ou já abrir mais alta.'}
-          {tipoPendente === 'recompra_limitada' && 'Recompra se o preço cair ao alvo ou abaixo, pelo preço do alvo, e garante o lucro da venda a descoberto.'}
+          {tipoPendente === 'recompra_limitada' && 'Recompra se o preço cair ao stop gain ou abaixo, pelo preço do stop gain, e garante o lucro da venda a descoberto.'}
           {' '}A ordem fica travada durante o pregão: cadastrar e cancelar só das 19h às 9h. O BolsaLab confere os preços de hora em hora e, depois do fechamento, pela mínima e máxima do dia.
         </p>
       )}
@@ -343,7 +343,7 @@ function previaPendente({ tipo, quantidade, preco, ultimo, saldoLivre, corretage
     const usadas = pendentes.filter((o) => o.situacao === 'aberta' && o.ticker === ticker && o.tipo === tipo)
       .reduce((s, o) => s + o.quantidade, 0);
     maximo = Math.max(0, tem - usadas);
-    const noPreco = tipo.includes('stop') ? 'Valor no preço do stop' : 'Valor no preço do alvo';
+    const noPreco = tipo.includes('stop') ? 'Valor no stop loss' : 'Valor no stop gain';
     linhas = recompra ? [
       { rotulo: noPreco, valor: bruto },
       { rotulo: 'Corretagem', valor: corretagem },
