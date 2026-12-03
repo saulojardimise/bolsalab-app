@@ -1537,3 +1537,17 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .protecao .nota { margin: 0; }
 /* o "?" fica por cima do rádio invisível que cobre a opção, senão o toque marca a opção em vez de abrir a explicação */
 .forma .botao-termo { position: relative; z-index: 1; }
+
+/* caixa de seleção própria (abre sempre para baixo) */
+.seletor-proprio { position: relative; }
+.seletor-botao { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 50px; padding: 0 14px 0 16px; border: 1.5px solid var(--linha); border-radius: var(--raio);
+  background: var(--cartao); color: var(--texto); font: inherit; font-size: 0.98rem; cursor: pointer; text-align: left; }
+.seletor-botao span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seletor-botao[aria-expanded=true] { border-color: var(--verde); }
+.seletor-lista { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 6px;
+  list-style: none; background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(6 35 68 / 0.16); max-height: min(360px, 60vh); overflow-y: auto; overscroll-behavior: contain; }
+.seletor-lista li { padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 0.95rem; }
+.seletor-lista li:hover, .seletor-lista li:focus { background: var(--fundo); outline: none; }
+.seletor-lista li[aria-selected=true] { background: var(--verde-fundo); color: var(--verde-texto); font-weight: 700; }

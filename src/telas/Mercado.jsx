@@ -1,3 +1,4 @@
+import Seletor from '../componentes/Seletor.jsx';
 import { useMemo, useState } from 'react';
 import { diaMes, pct, reais, tendencia } from '../lib/formato.js';
 import { lado, pontos } from '../lib/futuros.js';
@@ -115,13 +116,10 @@ function ListaComFiltros({ dados, linhas, aoEscolher, tipo }) {
                  aria-label={etf ? 'Buscar ETF' : 'Buscar empresa ou código'}
                  value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
-        <label className="seletor seletor-setor">
-          <span className="sr-only">{etf ? 'Categoria' : 'Setor'}</span>
-          <select value={setor} onChange={(e) => setSetor(e.target.value)}>
-            <option value="">{etf ? 'Todas as categorias' : 'Todos os setores'}</option>
-            {setores.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
+        <div className="seletor-setor">
+          <Seletor rotulo={etf ? 'Categoria' : 'Setor'} valor={setor} aoMudar={setSetor}
+                   opcoes={[['', etf ? 'Todas as categorias' : 'Todos os setores'], ...setores.map((s) => [s, s])]} />
+        </div>
       </div>
 
       {lista.length === 0
