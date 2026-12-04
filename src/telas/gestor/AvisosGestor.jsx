@@ -91,9 +91,9 @@ export default function AvisosGestor({ avisar }) {
       {!aberto && erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
       {lista === null && <p className="carregando" aria-busy="true">Carregando…</p>}
       {lista?.length > 0 && (
-        <ul className="cartao cartao-lista lista-avisos">
+        <ul className="lista-avisos">
           {lista.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} className="cartao aviso-cartao">
               <p className="aviso-linha-topo">
                 <strong>{a.titulo}</strong>
                 <span className={`chip-destino ${a.do_professor ? '' : 'chip-destino-sistema'}`}>
