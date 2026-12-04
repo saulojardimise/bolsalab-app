@@ -39,6 +39,7 @@ import InstalarApp from '../componentes/InstalarApp.jsx';
 import { deveSugerirInstalar, ouvirInstalacao } from '../lib/instalar.js';
 import RegrasBolsaLab, { AVISO_REGRAS, deveMostrarRegras, lembrarRegrasLocal } from '../componentes/RegrasBolsaLab.jsx';
 import AvisoNatal, { AVISO_NATAL, deveMostrarAvisoNatal, lembrarAvisoNatalLocal } from '../componentes/AvisoNatal.jsx';
+import AvisoEeth11, { AVISO_EETH11, deveMostrarAvisoEeth11, lembrarAvisoEeth11Local } from '../componentes/AvisoEeth11.jsx';
 import AvisoAnthropic, { AVISO_ANTH, deveMostrarAvisoAnth, lembrarAvisoAnthLocal } from '../componentes/AvisoAnthropic.jsx';
 import { lerConvite } from '../lib/convite.js';
 import CompletarFoto, { fotoAdiada } from './CompletarFoto.jsx';
@@ -89,6 +90,7 @@ export default function Painel({ uid }) {
   const [avisoFechado, setAvisoFechado] = useState(false);
   const [avisoAnthFechado, setAvisoAnthFechado] = useState(false);
   const [avisoNatalFechado, setAvisoNatalFechado] = useState(false);
+  const [avisoEethFechado, setAvisoEethFechado] = useState(false);
   const [minhasConquistas, setMinhasConquistas] = useState(null);
   useEffect(() => {
     if (!uid) return;
@@ -289,7 +291,14 @@ export default function Painel({ uid }) {
     api.marcarAvisoVisto(AVISO_NATAL).catch(() => {});
     setDados((d) => ({ ...d, perfil: { ...d.perfil, avisos_vistos: [...(d.perfil.avisos_vistos ?? []), AVISO_NATAL] } }));
   };
-  const mostrarAvisoAnth = !mostrarAviso && !mostrarAvisoNatal && !avisoAnthFechado && !sobreposta && !perfilAberto && deveMostrarAvisoAnth(dados.perfil, dados.mercado);
+  const mostrarAvisoEeth = !mostrarAviso && !mostrarAvisoNatal && !avisoEethFechado && !sobreposta && !perfilAberto && deveMostrarAvisoEeth11(dados.perfil);
+  const fecharAvisoEeth = () => {
+    setAvisoEethFechado(true);
+    lembrarAvisoEeth11Local(uid);
+    api.marcarAvisoVisto(AVISO_EETH11).catch(() => {});
+    setDados((d) => ({ ...d, perfil: { ...d.perfil, avisos_vistos: [...(d.perfil.avisos_vistos ?? []), AVISO_EETH11] } }));
+  };
+  const mostrarAvisoAnth = !mostrarAviso && !mostrarAvisoNatal && !mostrarAvisoEeth && !avisoAnthFechado && !sobreposta && !perfilAberto && deveMostrarAvisoAnth(dados.perfil, dados.mercado);
   const fecharAvisoAnth = () => {
     setAvisoAnthFechado(true);
     lembrarAvisoAnthLocal(uid);
@@ -298,7 +307,7 @@ export default function Painel({ uid }) {
   };
   // fechar o aviso leva sempre para a página inicial
   // Instalar o app: aparece sozinho depois do aviso de novidade (celular, fora do app instalado)
-  const mostrarInstalarSozinho = !instalarVisto && !mostrarAviso && !mostrarAvisoNatal && !mostrarAvisoAnth && !sobreposta && !perfilAberto && deveSugerirInstalar();
+  const mostrarInstalarSozinho = !instalarVisto && !mostrarAviso && !mostrarAvisoNatal && !mostrarAvisoAnth && !mostrarAvisoEeth && !sobreposta && !perfilAberto && deveSugerirInstalar();
   const mostrarInstalar = instalarAberto || mostrarInstalarSozinho;
   const fecharInstalar = () => { setInstalarAberto(false); setInstalarVisto(true); };
 
@@ -406,6 +415,7 @@ export default function Painel({ uid }) {
         <RegrasBolsaLab config={dados.configReal ?? dados.config} mercado={dados.mercado} aoFechar={fecharAvisoIrInicio} />
       )}
       {mostrarAvisoNatal && <AvisoNatal nome={dados.perfil?.nome} aoFechar={fecharAvisoNatal} />}
+      {mostrarAvisoEeth && <AvisoEeth11 aoFechar={fecharAvisoEeth} />}
       {mostrarAvisoAnth && (
         <AvisoAnthropic ativo={dados.mercado.find((e) => e.ticker === 'ANTH34')}
                         aoVer={() => { fecharAvisoAnth(); abrirAcao('ANTH34'); }} aoFechar={fecharAvisoAnth} />
