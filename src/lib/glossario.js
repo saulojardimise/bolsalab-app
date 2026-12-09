@@ -270,8 +270,8 @@ export const GLOSSARIO = {
     titulo: 'Stop loss',
     texto: 'Ordem que limita o prejuízo. Comprado, vende as ações se o preço cair até o stop; '
       + 'vendido a descoberto, recompra se o preço subir até o stop. '
-      + 'Sai pelo preço do momento, que pode ficar além do stop quando a ação se move rápido ou já abre longe dele (gap).',
-    exemplo: 'Comprou a R$ 30 e colocou stop a R$ 27: se cair a R$ 27, vende e o prejuízo fica perto de 10%.',
+      + 'No BolsaLab, sai exatamente no preço do stop. A exceção é o gap: se a ação já abre além do stop, sai pelo preço de abertura, como no mercado de verdade.',
+    exemplo: 'Comprou a R$ 30 e colocou stop a R$ 27: se cair a R$ 27, vende a R$ 27 e o prejuízo fica em 10%. Se abrir direto em R$ 25 (gap), vende a R$ 25.',
   },
   stop_gain: {
     titulo: 'Stop gain',

@@ -68,6 +68,7 @@ function CamposStops({ comprado, ativo, stop, gain, validade, aoStop, aoGain, ao
       {quantidade > 0 && (s > 0 || g > 0) && !erroStops({ comprado, ref, stop: s, gain: g, ativo }) && (
         <p className="nota">
           Sem contar a corretagem: {[s > 0 && `no stop loss, perda de cerca de ${reais(ganho(s))}`, g > 0 && `no stop gain, ganho de cerca de ${reais(ganho(g))}`].filter(Boolean).join('; ')}.
+          {' '}O stop zera no preço programado; se o mercado já abrir além dele (gap), zera pela abertura.
         </p>
       )}
     </>

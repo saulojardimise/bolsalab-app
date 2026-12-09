@@ -277,8 +277,8 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
         <p className="nota">
           {tipoPendente === 'compra_limitada' && <>Compra se o preço chegar ao limite ou abaixo, pelo preço limite. O valor fica <Termo id="saldo_reservado">reservado</Termo> até a ordem ser executada, cancelada ou vencer.</>}
           {tipoPendente === 'venda_limitada' && 'Vende se o preço subir ao stop gain ou acima, pelo preço do stop gain.'}
-          {tipoPendente === 'stop_loss' && 'Vende se o preço cair ao stop ou abaixo. A venda sai pelo preço do momento, que pode ficar abaixo do stop se a ação cair rápido ou já abrir mais baixa.'}
-          {tipoPendente === 'recompra_stop' && 'Recompra se o preço subir ao stop ou acima, para limitar o prejuízo. A recompra sai pelo preço do momento, que pode ficar acima do stop se a ação subir rápido ou já abrir mais alta.'}
+          {tipoPendente === 'stop_loss' && 'Vende se o preço cair ao stop ou abaixo, pelo preço do stop. Se a ação já abrir abaixo do stop (gap), a venda sai pelo preço de abertura.'}
+          {tipoPendente === 'recompra_stop' && 'Recompra se o preço subir ao stop ou acima, pelo preço do stop, para limitar o prejuízo. Se a ação já abrir acima do stop (gap), a recompra sai pelo preço de abertura.'}
           {tipoPendente === 'recompra_limitada' && 'Recompra se o preço cair ao stop gain ou abaixo, pelo preço do stop gain, e garante o lucro da venda a descoberto.'}
           {' '}A ordem fica travada durante o pregão: cadastrar e cancelar só das 19h às 9h. O BolsaLab confere os preços de hora em hora e, depois do fechamento, pela mínima e máxima do dia.
         </p>
