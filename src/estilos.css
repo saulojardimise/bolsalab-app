@@ -1670,3 +1670,17 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .lista-avisos .aviso-cartao { display: grid; gap: 6px; padding: 16px 18px; }
 .lista-avisos .aviso-cartao p { margin: 0; }
 .lista-avisos .aviso-texto { white-space: pre-line; }
+
+/* Operações a termo (Carteira) */
+.termos-lista { list-style: none; padding: 0; }
+.termos-lista .termo-item { display: grid; gap: 10px; padding: 14px 16px; }
+.termos-lista .termo-item + .termo-item { border-top: 1px solid var(--linha, rgba(0,0,0,.08)); }
+.termo-topo { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.termo-topo .posicao-id { display: grid; gap: 2px; min-width: 0; }
+.termo-topo .posicao-valor { display: grid; justify-items: end; text-align: right; }
+.termo-detalhes { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 0; font-size: .9rem; }
+.termo-detalhes div { display: flex; justify-content: space-between; gap: 8px; }
+.termo-detalhes dt { color: var(--suave); }
+.termo-detalhes dd { margin: 0; }
+.termo-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.termo-item .nota, .termo-item .aviso { margin: 0; }

@@ -9,6 +9,7 @@ export const GRUPOS = [
   { id: 'venda', rotulo: 'Vendas' },
   { id: 'descoberto', rotulo: 'A descoberto' },
   { id: 'futuros', rotulo: 'Minicontratos' },
+  { id: 'termo', rotulo: 'A termo' },
   { id: 'custos', rotulo: 'Taxas e aluguel' },
   { id: 'proventos', rotulo: 'Proventos' },
 ];
@@ -23,6 +24,12 @@ const TITULO_AJUSTE = {
   jcp: 'JCP',
   dividendo_vendido: 'Dividendo pago (vendido)',
   jcp_vendido: 'JCP pago (vendido)',
+  termo_abertura: 'Operação a termo',
+  termo_reforco: 'Reforço de garantia do termo',
+  termo_encerramento: 'Termo encerrado',
+  termo_liquidacao: 'Termo liquidado',
+  termo_vencimento: 'Vencimento do termo',
+  termo_chamada: 'Termo encerrado (chamada de margem)',
 };
 const PROVENTOS = new Set(['dividendo', 'jcp', 'dividendo_vendido', 'jcp_vendido']);
 
@@ -122,7 +129,7 @@ export function fluxoDeCaixa({ ordens = [], cobrancas = [], ajustes = [], futuro
       partes: [], totais: { aluguel: -Number(c.valor) },
     })),
     ...ajustes.map((a) => ({
-      id: 'j' + a.id, origem: 'ajuste', tipo: 'ajuste', grupo: PROVENTOS.has(a.tipo) ? 'proventos' : '', titulo: TITULO_AJUSTE[a.tipo] ?? 'Ajuste',
+      id: 'j' + a.id, origem: 'ajuste', tipo: 'ajuste', grupo: PROVENTOS.has(a.tipo) ? 'proventos' : String(a.tipo).startsWith('termo_') ? 'termo' : '', titulo: TITULO_AJUSTE[a.tipo] ?? 'Ajuste',
       ticker: a.ticker, quando: a.criado_em, efeito: Number(a.valor_saldo), obs: a.descricao,
       partes: [], totais: { ajustes: Number(a.valor_saldo) },
     })),

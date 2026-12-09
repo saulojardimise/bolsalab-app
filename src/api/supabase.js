@@ -268,6 +268,23 @@ export function criarApi(supabase, { urlRetorno } = {}) {
       checar(await supabase.rpc('definir_foto', { p_url: null }));
     },
 
+    // ---------------- operação a termo ----------------
+    async termos(uid) {
+      return checar(await supabase.from('termos').select('*').eq('user_id', uid).eq('situacao', 'aberto').order('vencimento'));
+    },
+    async simularTermo({ ticker, lado, quantidade, dias }) {
+      return checar(await supabase.rpc('simular_termo', { p_ticker: ticker, p_lado: lado, p_quantidade: quantidade, p_dias: dias }));
+    },
+    async abrirTermo({ ticker, lado, quantidade, dias, coberta = false }) {
+      return checar(await supabase.rpc('abrir_termo', { p_ticker: ticker, p_lado: lado, p_quantidade: quantidade, p_dias: dias, p_coberta: coberta }));
+    },
+    async encerrarTermo(id) {
+      return checar(await supabase.rpc('encerrar_termo', { p_id: id }));
+    },
+    async liquidarTermo(id) {
+      return checar(await supabase.rpc('liquidar_termo', { p_id: id }));
+    },
+
     // ---------------- minicontratos (WIN e WDO) ----------------
     async futurosMercado() {
       return checar(await supabase.rpc('futuros_mercado'));

@@ -767,6 +767,68 @@ export function criarApiDemo() {
       if (p.erro) throw new Error(p.erro);
       return executar(estado, ticker, tipo, quantidade, preco);
     },
+    // ---------------- operação a termo (mesmas contas do banco, com CDI fixo da demonstração) ----------------
+    async termos() { await atraso(); return (estado.termos ?? []).filter((t) => t.situacao === 'aberto').map((t) => ({ ...t })); },
+    async simularTermo({ ticker, quantidade, dias }) {
+      await atraso(150);
+      const preco = precoDe(ticker);
+      const cdi = 0.1365; const taxa = r2((cdi + 0.02) * 10000) / 10000;
+      const venc = new Date(Date.now() + dias * 864e5);
+      while ([0, 6].includes(venc.getDay())) venc.setDate(venc.getDate() + 1);
+      const pt = r2(preco * (1 + taxa) ** (dias / 365));
+      return { preco_vista: preco, data_preco: hojeISO(), cdi_aa: cdi, taxa_aa: taxa, preco_termo: pt, vencimento: venc.toISOString().slice(0, 10),
+               dias, corretagem: CONFIG.corretagem, garantia: r2(0.2 * preco * quantidade), juros: r2((pt - preco) * quantidade), total_termo: r2(pt * quantidade) };
+    },
+    async abrirTermo({ ticker, lado, quantidade, dias, coberta = false }) {
+      if (!(await this.negociacaoLiberada())) throw new Error('Negociação fechada. Liberada em dias úteis das 19h às 9h, e o dia todo nos fins de semana e feriados.');
+      const sim = await this.simularTermo({ ticker, quantidade, dias });
+      const cob = lado === 'venda' && coberta;
+      const gar = cob ? 0 : sim.garantia;
+      if (estado.perfil.saldo - reservadoDemo() < gar + sim.corretagem) throw new Error('Saldo livre insuficiente para a garantia e a corretagem.');
+      let pm = null;
+      if (cob) {
+        const p = estado.posicoes[ticker];
+        if (!p || p.quantidade < quantidade) throw new Error(`Para a venda a termo coberta você precisa ter as ações: tem ${p?.quantidade ?? 0}.`);
+        pm = p.preco_medio;
+        p.quantidade -= quantidade;
+        if (p.quantidade === 0) delete estado.posicoes[ticker];
+      }
+      estado.perfil.saldo = r2(estado.perfil.saldo - gar - sim.corretagem);
+      estado.termos = estado.termos ?? [];
+      const t = { id: estado.termos.length + 1, ticker, lado, coberta: cob, quantidade, preco_vista: sim.preco_vista, data_inicio: hojeISO(),
+                  taxa_aa: sim.taxa_aa, dias, vencimento: sim.vencimento, preco_termo: sim.preco_termo, garantia: gar,
+                  preco_medio_acoes: pm, corretagem: sim.corretagem, situacao: 'aberto', aberto_em: new Date().toISOString() };
+      estado.termos.push(t);
+      return { ...t };
+    },
+    async encerrarTermo(id) {
+      const t = (estado.termos ?? []).find((x) => x.id === id && x.situacao === 'aberto');
+      if (!t) throw new Error('Termo não encontrado ou já encerrado.');
+      const preco = precoDe(t.ticker);
+      const ph = t.preco_vista * (1 + t.taxa_aa) ** (Math.max(0, (Date.parse(hojeISO()) - Date.parse(t.data_inicio)) / 864e5) / 365);
+      const res = r2(t.quantidade * (t.lado === 'compra' ? preco - ph : ph - preco));
+      const credito = r2(t.garantia + res - CONFIG.corretagem);
+      if (t.coberta) {
+        const p = estado.posicoes[t.ticker];
+        if (p) { p.preco_medio = (p.quantidade * p.preco_medio + t.quantidade * t.preco_medio_acoes) / (p.quantidade + t.quantidade); p.quantidade += t.quantidade; }
+        else estado.posicoes[t.ticker] = { quantidade: t.quantidade, preco_medio: t.preco_medio_acoes };
+      }
+      estado.perfil.saldo = r2(estado.perfil.saldo + credito);
+      t.situacao = 'encerrado';
+      return credito;
+    },
+    async liquidarTermo(id) {
+      const t = (estado.termos ?? []).find((x) => x.id === id && x.situacao === 'aberto' && x.lado === 'compra');
+      if (!t) throw new Error('Só a compra a termo pode ser liquidada antes.');
+      const pagar = r2(t.preco_termo * t.quantidade - t.garantia);
+      if (estado.perfil.saldo - reservadoDemo() < pagar) throw new Error(`Para liquidar você paga o preço a termo inteiro: faltam ${pagar}.`);
+      estado.perfil.saldo = r2(estado.perfil.saldo - pagar);
+      const p = estado.posicoes[t.ticker];
+      if (p) { p.preco_medio = (p.quantidade * p.preco_medio + t.quantidade * t.preco_termo) / (p.quantidade + t.quantidade); p.quantidade += t.quantidade; }
+      else estado.posicoes[t.ticker] = { quantidade: t.quantidade, preco_medio: t.preco_termo };
+      t.situacao = 'liquidado';
+      return -pagar;
+    },
     async painelMacro() {
       await atraso();
       const hoje = hojeISO();

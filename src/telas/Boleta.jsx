@@ -9,6 +9,8 @@ import { TERMO_DO_ROTULO } from '../lib/glossario.js';
 import { diasAtras } from '../lib/formato.js';
 import { ehDebenture } from '../lib/debentures.js';
 import OrdensPendentes, { TIPOS_PENDENTE, reservado } from '../componentes/OrdensPendentes.jsx';
+import { PreviaTermo } from '../componentes/OperacoesTermo.jsx';
+import { PRAZOS_TERMO } from '../lib/termo.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const precoBR = (v) => (v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
@@ -48,6 +50,9 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   const [stopProt, setStopProt] = useState('');
   const [gainProt, setGainProt] = useState('');
   const [validadeProt, setValidadeProt] = useState('30');
+  // operação a termo: prazo e se a prévia (do banco) permite enviar
+  const [diasTermo, setDiasTermo] = useState(30);
+  const [termoValido, setTermoValido] = useState(false);
   const recarregarPendentes = () => api.ordensPendentes?.().then(setPendentes).catch(() => {});
   useEffect(() => { recarregarPendentes(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -64,13 +69,16 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
   // ordem que espera o preço: compra limitada; stop gain / stop loss das minhas; stops da recompra (nada de Tesouro)
   const semTesouro = empresa.tipo !== 'tesouro' && !deb;
   const aceitaPendente = semTesouro && (tipo === 'compra' || tipo === 'venda' || (tipo === 'recompra' && vendida));
-  const tipoPendente = !aceitaPendente || execucao === 'mercado' ? null
+  // operação a termo: compra, venda das minhas (coberta) e venda a descoberto (descoberta)
+  const aceitaTermo = semTesouro && ['compra', 'venda', 'venda_descoberto'].includes(tipo);
+  const aTermo = aceitaTermo && execucao === 'termo';
+  const tipoPendente = !aceitaPendente || execucao === 'mercado' || execucao === 'termo' ? null
     : tipo === 'compra' ? 'compra_limitada'
     : tipo === 'venda' ? (execucao === 'stop' ? 'stop_loss' : 'venda_limitada')
     : (execucao === 'stop' ? 'recompra_stop' : 'recompra_limitada');
   const precoAlvo = r2(lerPreco(alvo));
   // proteção (stop loss e stop gain ligados) junto com a compra ou a venda a descoberto
-  const aceitaProtecao = semTesouro && (tipo === 'compra' || tipo === 'venda_descoberto');
+  const aceitaProtecao = semTesouro && !aTermo && (tipo === 'compra' || tipo === 'venda_descoberto');
   const comProtecao = aceitaProtecao && protecao;
   const vendidoProt = tipo === 'venda_descoberto';
   const refProt = tipoPendente === 'compra_limitada' ? precoAlvo : Number(empresa.preco);
@@ -86,8 +94,9 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
 
   const suspensa = empresa.situacao === 'suspensa';
   const fechada = !dados.liberada || dados.config.negociacao_pausada || suspensa;
-  const podeEnviar = !fechada && quantidade > 0 && !p.erro && !enviando && (!tipoPendente || precoAlvo > 0)
-    && (!comProtecao || stopP > 0 || gainP > 0);
+  const podeEnviar = aTermo ? !fechada && quantidade > 0 && termoValido && !enviando
+    : !fechada && quantidade > 0 && !p.erro && !enviando && (!tipoPendente || precoAlvo > 0)
+      && (!comProtecao || stopP > 0 || gainP > 0);
 
   function trocarLado(novo) {
     setLado(novo);
@@ -105,6 +114,13 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     try {
       const prot = comProtecao ? { stop: stopP || null, gain: gainP || null, validadeStops: Number(validadeProt) } : { stop: null, gain: null };
       const textoProt = comProtecao ? ` com ${[prot.stop && 'stop loss', prot.gain && 'stop gain'].filter(Boolean).join(' e ')}` : '';
+      if (aTermo) {
+        const ladoTermo = tipo === 'compra' ? 'compra' : 'venda';
+        await api.abrirTermo({ ticker, lado: ladoTermo, quantidade, dias: diasTermo, coberta: tipo === 'venda' });
+        setQtd('');
+        await aoExecutar(`${tipo === 'compra' ? 'Compra' : tipo === 'venda' ? 'Venda coberta' : 'Venda descoberta'} a termo de ${numero(quantidade)} ${ticker} para ${diasTermo} dias.`);
+        return;
+      }
       if (tipoPendente) {
         const val = validade === 'proximo' ? null : diasAtras(-Number(validade));
         await api.criarOrdemPendente({ ticker, tipo: tipoPendente, quantidade, preco: precoAlvo, validade: val, ...prot });
@@ -125,6 +141,10 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     }
   }
 
+  // a termo: a garantia (20%) e a corretagem limitam a quantidade; na venda coberta, as ações que tem
+  const maximo = !aTermo ? p.maximo
+    : tipo === 'venda' ? qtdComprada
+    : Math.max(0, Math.floor((saldoLivre - Number(dados.config.corretagem)) / (0.2 * Number(empresa.preco))));
   const ajustar = (delta) => setQtd(String(Math.max(0, quantidade + delta)));
   const opcoes = lado === 'comprar'
     ? (vendida ? [['compra', `Comprar ${un}`], ['recompra', `Recomprar vendidas (${numero(vendida.quantidade)})`]] : null)
@@ -132,11 +152,14 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
     : [['venda', `${un.startsWith('BDR') ? 'Dos meus' : 'Das minhas'} ${un} (${numero(qtdComprada)})`, qtdComprada === 0], ['venda_descoberto', 'A descoberto']];
   const total = p.linhas.find((l) => l.destaque);
   const vende = tipo === 'venda' || tipo === 'venda_descoberto';
-  const verbo = tipoPendente
+  const verbo = aTermo ? (tipo === 'compra' ? 'Comprar a termo' : 'Vender a termo')
+    : tipoPendente
     ? `Cadastrar ${TIPOS_PENDENTE[tipoPendente].rotulo.toLowerCase()}`
     : { compra: 'Comprar', recompra: 'Recomprar', venda: 'Vender', venda_descoberto: 'Vender a descoberto' }[tipo];
-  const execucoes = tipo === 'compra' ? [['mercado', 'A mercado'], ['limitada', 'Limitada']]
-    : tipo === 'venda' ? [['mercado', 'A mercado'], ['gain', 'Stop gain'], ['stop', 'Stop loss']]
+  const comTermo = (l) => (aceitaTermo ? [...l, ['termo', 'A termo']] : l);
+  const execucoes = tipo === 'compra' ? comTermo([['mercado', 'A mercado'], ['limitada', 'Limitada']])
+    : tipo === 'venda' ? comTermo([['mercado', 'A mercado'], ['gain', 'Stop gain'], ['stop', 'Stop loss']])
+    : tipo === 'venda_descoberto' ? comTermo([['mercado', 'A mercado']])
     : [['mercado', 'A mercado'], ['stop', 'Stop loss'], ['gain', 'Stop gain']];
   const pendentesDaqui = pendentes.filter((o) => o.ticker === ticker && ['aberta', 'aguardando'].includes(o.situacao));
   async function cancelarPendente(o) {
@@ -171,7 +194,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
         </fieldset>
       )}
 
-      {aceitaPendente && (
+      {(aceitaPendente || aceitaTermo) && (
         <fieldset className="formas tipo-execucao">
           <legend className="tipo-execucao-titulo">Tipo de ordem</legend>
           {execucoes.map(([id, rotulo]) => (
@@ -182,9 +205,21 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
               {id === 'limitada' && <Termo id="ordem_limitada" />}
               {id === 'stop' && <Termo id="stop_loss" />}
               {id === 'gain' && <Termo id="stop_gain" />}
+              {id === 'termo' && <Termo id="termo" />}
             </label>
           ))}
         </fieldset>
+      )}
+
+      {aTermo && (
+        <div className="campos-ordem">
+          <label>
+            Prazo
+            <select value={diasTermo} onChange={(e) => setDiasTermo(Number(e.target.value))}>
+              {PRAZOS_TERMO.map((d) => <option key={d} value={d}>{d} dias</option>)}
+            </select>
+          </label>
+        </div>
       )}
 
       {tipoPendente && (
@@ -205,8 +240,8 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
 
       <div className="campo-quantidade">
         <label htmlFor="boleta-qtd">Quantidade de {un}</label>
-        <button type="button" className="link" onClick={() => setQtd(String(p.maximo))} disabled={!p.maximo}>
-          Máximo: {numero(p.maximo)}
+        <button type="button" className="link" onClick={() => setQtd(String(maximo))} disabled={!maximo}>
+          Máximo: {numero(maximo)}
         </button>
         <input id="boleta-qtd" inputMode="numeric" pattern="[0-9]*" autoComplete="off" placeholder="0"
                value={qtd} onChange={(e) => setQtd(e.target.value.replace(/\D/g, ''))} />
@@ -256,7 +291,13 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
         </div>
       )}
 
-      <div className="boleta-totais">
+      {aTermo && (
+        <PreviaTermo ticker={ticker} lado={tipo === 'compra' ? 'compra' : 'venda'} coberta={tipo === 'venda'}
+                     quantidade={quantidade} dias={diasTermo} saldoLivre={saldoLivre} qtdComprada={qtdComprada}
+                     aoMudar={setTermoValido} />
+      )}
+
+      {!aTermo && <div className="boleta-totais">
         <div>
           <span className="suave">{tipoPendente ? 'Último preço' : <>Preço por {unidade(etf, 1, ticker)} (<Termo id="fechamento">fechamento</Termo>)</>}</span>
           <strong className="num">{reais(empresa.preco)}</strong>
@@ -265,13 +306,13 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
           <span className="suave">{total.rotulo}</span>
           <strong className="num">{total.rotulo.startsWith('Resultado') ? reaisComSinal(total.valor) : reais(total.valor)}</strong>
         </div>
-      </div>
+      </div>}
 
-      <dl className="boleta-detalhes">
+      {!aTermo && <dl className="boleta-detalhes">
         {p.linhas.filter((l) => !l.destaque).map((l) => (
           <div key={l.rotulo}><dt>{TERMO_DO_ROTULO[l.rotulo] ? <Termo id={TERMO_DO_ROTULO[l.rotulo]}>{l.rotulo}</Termo> : etf ? l.rotulo.replace('ações', 'cotas') : l.rotulo}</dt><dd className="num">{reais(l.valor)}</dd></div>
         ))}
-      </dl>
+      </dl>}
 
       {tipoPendente && (
         <p className="nota">
@@ -284,7 +325,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
         </p>
       )}
 
-      {tipo === 'venda_descoberto' && (
+      {tipo === 'venda_descoberto' && !aTermo && (
         <p className="nota">
           Você ganha se o preço cair. O valor da venda fica bloqueado como <Termo id="garantia">garantia</Termo>,
           o <Termo id="aluguel">aluguel</Termo> é cobrado em cada dia útil e a posição é{' '}
@@ -292,7 +333,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
         </p>
       )}
 
-      {(p.erro || erroServidor) && quantidade > 0 && (
+      {((aTermo ? null : p.erro) || erroServidor) && quantidade > 0 && (
         <p className="aviso aviso-erro" role="alert">{erroServidor || p.erro}</p>
       )}
       {fechada && (

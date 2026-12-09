@@ -95,7 +95,7 @@ export function previa({ tipo, quantidade, preco, saldo, config, qtdComprada = 0
 }
 
 /** Totais da carteira (mesma conta do ranking no banco). */
-export function resumoCarteira({ saldo, carteira, vendidas, futuros = [], saldoInicial = 10000 }) {
+export function resumoCarteira({ saldo, carteira, vendidas, futuros = [], termos = 0, saldoInicial = 10000 }) {
   const acoes = carteira.reduce((s, p) => s + Number(p.valor_atual || 0), 0);
   // margem dos minicontratos: saiu do saldo, mas continua sendo do aluno
   const margemFuturos = futuros.reduce((s, f) => s + Number(f.garantia || 0), 0);
@@ -104,7 +104,8 @@ export function resumoCarteira({ saldo, carteira, vendidas, futuros = [], saldoI
   const vendido = garantias - custoRecompra;     // quanto as vendas a descoberto valem hoje
   // ajuste do dia dos minicontratos, estimado com a cotação do dia (só existe na carteira estimada)
   const ajusteFuturos = futuros.reduce((s, f) => s + Number(f.ajuste_hoje || 0), 0);
-  const patrimonio = Number(saldo) + acoes + vendido + margemFuturos + ajusteFuturos;
+  // operações a termo: garantia + resultado (compra e venda descoberta) e o valor a receber (venda coberta)
+  const patrimonio = Number(saldo) + acoes + vendido + margemFuturos + ajusteFuturos + Number(termos || 0);
   return {
     saldo: Number(saldo),
     acoes,
@@ -112,6 +113,7 @@ export function resumoCarteira({ saldo, carteira, vendidas, futuros = [], saldoI
     ajusteFuturos,
     garantias,
     vendido,
+    termos: Number(termos || 0),
     patrimonio,
     rentabilidade: (patrimonio / saldoInicial - 1) * 100,
   };

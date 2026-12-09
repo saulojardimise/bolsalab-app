@@ -13,12 +13,13 @@ import Termo from '../componentes/Termo.jsx';
 import { ehBdr, precoAtivo, quantidadeAtivo, setorExibido, tickersEtf, unidade } from '../lib/etf.js';
 import { ehTesouro } from '../lib/tesouro.js';
 import { ehDebenture } from '../lib/debentures.js';
+import { TermosAbertos } from '../componentes/OperacoesTermo.jsx';
 
 // Cores das fatias por setor (na ordem do maior para o menor)
 const CORES_SETOR = ['var(--verde)', 'var(--azul)', 'var(--ambar)', 'var(--verde-claro-forte)', 'var(--azul-claro)', 'var(--suave)'];
 
 // Patrimônio, distribuição por setor, posições e atalho para o extrato
-export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPara, aoAbrirExtrato, aoAbrirFuturo, aoRecomecar }) {
+export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPara, aoAbrirExtrato, aoAbrirFuturo, aoExecutar, aoRecomecar }) {
   const { carteira, vendidas, config } = dados;
   const [corretagens, setCorretagens] = useState(null);
 
@@ -30,7 +31,7 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
     return () => { vivo = false; };
   }, [uid, versao]);
   const stop = Number(config.stop_prejuizo ?? 0.8);
-  const vazia = carteira.length === 0 && vendidas.length === 0;
+  const vazia = carteira.length === 0 && vendidas.length === 0 && !(dados.termos?.length);
 
   const etfs = tickersEtf(dados.mercado);
   const ehEtf = (t) => etfs.has(t);
@@ -75,6 +76,9 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
           {compradasDeb.length > 0 && <div><dt><Termo id="debenture">Debêntures</Termo></dt><dd className="num">{reais(totalDeb)}</dd></div>}
           {vendidas.length > 0 && (
             <div><dt><Termo id="venda_descoberto">Vendas a descoberto</Termo></dt><dd className={`num ${tendencia(resumo.vendido)}`}>{reaisComSinal(resumo.vendido)}</dd></div>
+          )}
+          {dados.termos?.length > 0 && (
+            <div><dt><Termo id="termo">Operações a termo</Termo></dt><dd className="num">{reais(resumo.termos)}</dd></div>
           )}
           {resumo.margemFuturos > 0 && (
             <div><dt><Termo id="margem_garantia">Margem em minicontratos</Termo></dt><dd className="num">{reais(resumo.margemFuturos)}</dd></div>
@@ -221,6 +225,7 @@ export default function Carteira({ uid, dados, resumo, versao, aoEscolher, irPar
           </p>
         </section>
       )}
+      <TermosAbertos dados={dados} aoEscolher={aoEscolher} aoExecutar={aoExecutar} />
       <OrdensAbertas dados={dados} versao={versao}
                      aoEscolher={(t) => (['WIN', 'WDO'].includes(t) ? aoAbrirFuturo?.(t) : aoEscolher(t))} />
       <ProventosCarteira versao={versao} />

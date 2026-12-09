@@ -2,6 +2,7 @@ import Abertura from '../componentes/Abertura.jsx';
 import Indicadores from './Indicadores.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/index.js';
+import { totalTermos } from '../lib/termo.js';
 import { resumoCarteira } from '../lib/regras.js';
 import { diasAtras } from '../lib/formato.js';
 import Topo from '../componentes/Topo.jsx';
@@ -110,7 +111,7 @@ export default function Painel({ uid }) {
 
   const carregar = useCallback(async () => {
     try {
-      const [perfil, config, mercado, carteira, vendidas, liberada, futurosMercado, futuros, intradia, naoLidas, gruposBanco] = await Promise.all([
+      const [perfil, config, mercado, carteira, vendidas, liberada, futurosMercado, futuros, intradia, naoLidas, gruposBanco, termos] = await Promise.all([
         api.perfil(uid), api.config(), api.mercado(), api.carteira(uid), api.vendidas(uid),
         api.negociacaoLiberada(),
         // minicontratos: se o banco ainda não tiver o SQL 014, o app segue sem eles
@@ -120,13 +121,15 @@ export default function Painel({ uid }) {
         api.notificacoesNaoLidas().catch(() => 0),
         // grupos: sem o SQL 021, vale o grupo único do perfil
         api.meusGrupos().catch(() => null),
+        // operação a termo: sem o SQL 093, fica vazia
+        api.termos(uid).catch(() => []),
       ]);
       const grupos = gruposBanco ?? (perfil.turma_id ? [{ id: perfil.turma_id, nome: perfil.turma }] : []);
       // conta de apresentação (feiras): negocia a qualquer hora e sem corretagem; o guia de regras mostra os valores reais
       const livre = !!perfil.conta_livre;
       const configTela = livre ? { ...config, corretagem: 0, corretagem_futuros: 0, negociacao_pausada: false } : config;
       registrarDebentures(mercado);
-      setDados((antes) => ({ perfil, config: configTela, configReal: config, livre, mercado, carteira, vendidas, liberada, futurosMercado, futuros, intradia, naoLidas, grupos, feriados: antes?.feriados ?? feriadosRef.current }));
+      setDados((antes) => ({ perfil, config: configTela, configReal: config, livre, mercado, carteira, vendidas, termos, liberada, futurosMercado, futuros, intradia, naoLidas, grupos, feriados: antes?.feriados ?? feriadosRef.current }));
       setErro(''); setSemConexao(false);
       return mercado;
     } catch (e) {
@@ -178,6 +181,7 @@ export default function Painel({ uid }) {
 
   const resumo = useMemo(() => dados && resumoCarteira({
     saldo: dados.perfil.saldo, carteira: dados.carteira, vendidas: dados.vendidas, futuros: dados.futuros,
+    termos: totalTermos(dados.termos, dados.mercado),
     saldoInicial: Number(dados.config.saldo_inicial),
   }), [dados]);
   // Durante o dia, Início e Carteira mostram a carteira estimada com a cotação do dia.
@@ -187,6 +191,7 @@ export default function Painel({ uid }) {
     if (!agora) return null;
     const dadosAgora = { ...dados, carteira: agora.carteira, vendidas: agora.vendidas, futuros: agora.futuros };
     const r = resumoCarteira({ saldo: dados.perfil.saldo, carteira: agora.carteira, vendidas: agora.vendidas, futuros: agora.futuros,
+                               termos: totalTermos(dados.termos, dados.mercado),
                                saldoInicial: Number(dados.config.saldo_inicial) });
     return { dados: dadosAgora, resumo: { ...r, estimadoAs: agora.horario, noFechamento: resumo.patrimonio } };
   }, [dados, resumo]);
@@ -379,7 +384,7 @@ export default function Painel({ uid }) {
  />;
   } else if (aba === 'carteira') {
     conteudo = <Carteira uid={uid} dados={aoVivo?.dados ?? dados} resumo={aoVivo?.resumo ?? resumo} versao={versao}
-                         aoEscolher={abrirAcao} irPara={trocarAba} aoAbrirExtrato={abrirExtrato} aoAbrirFuturo={abrirFuturo}
+                         aoEscolher={abrirAcao} irPara={trocarAba} aoAbrirExtrato={abrirExtrato} aoAbrirFuturo={abrirFuturo} aoExecutar={aoExecutar}
                          aoRecomecar={dados.livre ? async () => { await api.recomecarConta(); await carregar(); setRecado('Conta zerada: R$ 10.000,00 para começar de novo.'); } : null} />;
   } else {
     conteudo = <Turma grupos={dados.grupos} versao={versao} aoMudarGrupos={carregar} avisar={setRecado} />;

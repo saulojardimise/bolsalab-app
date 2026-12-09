@@ -273,6 +273,28 @@ export const GLOSSARIO = {
       + 'No BolsaLab, sai exatamente no preço do stop. A exceção é o gap: se a ação já abre além do stop, sai pelo preço de abertura, como no mercado de verdade.',
     exemplo: 'Comprou a R$ 30 e colocou stop a R$ 27: se cair a R$ 27, vende a R$ 27 e o prejuízo fica em 10%. Se abrir direto em R$ 25 (gap), vende a R$ 25.',
   },
+  termo: {
+    titulo: 'Operação a termo',
+    texto: 'Compra ou venda de ações com o preço combinado hoje e a liquidação numa data futura (no BolsaLab, 30, 60 ou 90 dias). '
+      + 'O preço a termo é o preço à vista mais os juros do prazo (CDI + 2% ao ano). Não há ajuste diário: o acerto é no vencimento, '
+      + 'e dá para encerrar antes. Na compra a termo, os dividendos do período são do comprador.',
+    exemplo: 'Ação a R$ 40, prazo de 30 dias, juros de 17% ao ano: o preço a termo fica perto de R$ 40,52. Na compra, você deposita R$ 8 por ação de garantia e paga o resto no vencimento.',
+  },
+  preco_termo: {
+    titulo: 'Preço a termo',
+    texto: 'O preço combinado para o vencimento: o preço à vista do dia da operação mais os juros do prazo. '
+      + 'O "preço a termo de hoje" é o preço à vista mais só os juros dos dias que já passaram: é com ele que o BolsaLab calcula o resultado antes do vencimento.',
+  },
+  garantia_termo: {
+    titulo: 'Garantia do termo',
+    texto: 'Dinheiro que fica depositado enquanto a operação a termo está aberta: 20% do valor à vista. Volta no vencimento ou ao encerrar, '
+      + 'mais ou menos o resultado. Se a perda chegar a 80% da garantia, o BolsaLab a reforça com o seu saldo (chamada de margem); sem saldo, encerra a operação.',
+  },
+  alavancagem: {
+    titulo: 'Alavancagem',
+    texto: 'Operar um valor maior do que o dinheiro que você colocou. Os ganhos e as perdas crescem na mesma proporção.',
+    exemplo: 'Com 20% de garantia, você opera 5 vezes o valor depositado: se a ação cair 10%, você perde 50% da garantia.',
+  },
   stop_gain: {
     titulo: 'Stop gain',
     texto: 'Ordem que realiza o lucro num preço-alvo. Comprado, vende as ações se o preço subir até o alvo; '
