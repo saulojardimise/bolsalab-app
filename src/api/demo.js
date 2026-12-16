@@ -801,9 +801,19 @@ export function criarApiDemo() {
       estado.termos.push(t);
       return { ...t };
     },
-    async encerrarTermo(id) {
+    // parte de um termo: a fração da garantia vai junto; o resto continua aberto
+    separarTermoDemo(id, q) {
       const t = (estado.termos ?? []).find((x) => x.id === id && x.situacao === 'aberto');
       if (!t) throw new Error('Termo não encontrado ou já encerrado.');
+      if (!q || q >= t.quantidade) return t;
+      const g = r2(t.garantia * q / t.quantidade);
+      t.quantidade -= q; t.garantia = r2(t.garantia - g);
+      const novo = { ...t, id: estado.termos.length + 1, quantidade: q, garantia: g, corretagem: 0 };
+      estado.termos.push(novo);
+      return novo;
+    },
+    async encerrarTermo(id, quantidade = null) {
+      const t = this.separarTermoDemo(id, quantidade);
       const preco = precoDe(t.ticker);
       const ph = t.preco_vista * (1 + t.taxa_aa) ** (Math.max(0, (Date.parse(hojeISO()) - Date.parse(t.data_inicio)) / 864e5) / 365);
       const res = r2(t.quantidade * (t.lado === 'compra' ? preco - ph : ph - preco));
@@ -817,11 +827,14 @@ export function criarApiDemo() {
       t.situacao = 'encerrado';
       return credito;
     },
-    async liquidarTermo(id) {
-      const t = (estado.termos ?? []).find((x) => x.id === id && x.situacao === 'aberto' && x.lado === 'compra');
-      if (!t) throw new Error('Só a compra a termo pode ser liquidada antes.');
+    async liquidarTermo(id, quantidade = null) {
+      const orig = (estado.termos ?? []).find((x) => x.id === id && x.situacao === 'aberto' && x.lado === 'compra');
+      if (!orig) throw new Error('Só a compra a termo pode ser liquidada antes.');
+      const q = quantidade ?? orig.quantidade;
+      const pagarAntes = r2(orig.preco_termo * q - orig.garantia * q / orig.quantidade);
+      if (estado.perfil.saldo - reservadoDemo() < pagarAntes) throw new Error(`Para liquidar você paga o preço a termo inteiro: faltam ${pagarAntes}.`);
+      const t = this.separarTermoDemo(id, q);
       const pagar = r2(t.preco_termo * t.quantidade - t.garantia);
-      if (estado.perfil.saldo - reservadoDemo() < pagar) throw new Error(`Para liquidar você paga o preço a termo inteiro: faltam ${pagar}.`);
       estado.perfil.saldo = r2(estado.perfil.saldo - pagar);
       const p = estado.posicoes[t.ticker];
       if (p) { p.preco_medio = (p.quantidade * p.preco_medio + t.quantidade * t.preco_termo) / (p.quantidade + t.quantidade); p.quantidade += t.quantidade; }

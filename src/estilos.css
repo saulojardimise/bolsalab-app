@@ -1684,3 +1684,7 @@ fieldset.campo > legend { padding: 0; margin-bottom: 6px; font-weight: 650; font
 .termo-detalhes dd { margin: 0; }
 .termo-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
 .termo-item .nota, .termo-item .aviso { margin: 0; }
+.termo-confirmar { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--fundo-suave, rgba(127,127,127,.08)); }
+.termo-confirmar label { display: grid; gap: 4px; font-size: .9rem; }
+.termo-confirmar input { max-width: 160px; }
+.termo-botoes .botao.ativo { outline: 2px solid currentColor; }

@@ -293,7 +293,7 @@ export default function Boleta({ ticker, empresa, comprada, vendida, operacaoIni
 
       {aTermo && (
         <PreviaTermo ticker={ticker} lado={tipo === 'compra' ? 'compra' : 'venda'} coberta={tipo === 'venda'}
-                     quantidade={quantidade} dias={diasTermo} saldoLivre={saldoLivre} qtdComprada={qtdComprada}
+                     quantidade={quantidade} dias={diasTermo} saldoLivre={saldoLivre} qtdComprada={qtdComprada} termos={dados.termos}
                      aoMudar={setTermoValido} />
       )}
 

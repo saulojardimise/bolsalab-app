@@ -278,11 +278,11 @@ export function criarApi(supabase, { urlRetorno } = {}) {
     async abrirTermo({ ticker, lado, quantidade, dias, coberta = false }) {
       return checar(await supabase.rpc('abrir_termo', { p_ticker: ticker, p_lado: lado, p_quantidade: quantidade, p_dias: dias, p_coberta: coberta }));
     },
-    async encerrarTermo(id) {
-      return checar(await supabase.rpc('encerrar_termo', { p_id: id }));
+    async encerrarTermo(id, quantidade = null) {
+      return checar(await supabase.rpc('encerrar_termo', { p_id: id, p_quantidade: quantidade }));
     },
-    async liquidarTermo(id) {
-      return checar(await supabase.rpc('liquidar_termo', { p_id: id }));
+    async liquidarTermo(id, quantidade = null) {
+      return checar(await supabase.rpc('liquidar_termo', { p_id: id, p_quantidade: quantidade }));
     },
 
     // ---------------- minicontratos (WIN e WDO) ----------------
