@@ -33,7 +33,7 @@ import CompletarCadastro from './CompletarCadastro.jsx';
 import { precisaCompletarCadastro } from '../lib/termos.js';
 import { ateProximaVirada } from '../lib/pregao.js';
 import { tickersEtf } from '../lib/etf.js';
-import { carteiraAgora } from '../lib/intradia.js';
+import { carteiraAgora, mercadoAgora } from '../lib/intradia.js';
 import Noticias from './Noticias.jsx';
 import Futuro from './Futuro.jsx';
 import InstalarApp from '../componentes/InstalarApp.jsx';
@@ -189,9 +189,11 @@ export default function Painel({ uid }) {
   const aoVivo = useMemo(() => {
     const agora = dados && carteiraAgora(dados);
     if (!agora) return null;
-    const dadosAgora = { ...dados, carteira: agora.carteira, vendidas: agora.vendidas, futuros: agora.futuros };
+    // termo: resultado com a cotação do dia (encerrar e liquidar seguem pelo fechamento)
+    const mercadoVivo = mercadoAgora(dados.mercado, dados.intradia);
+    const dadosAgora = { ...dados, carteira: agora.carteira, vendidas: agora.vendidas, futuros: agora.futuros, mercadoVivo };
     const r = resumoCarteira({ saldo: dados.perfil.saldo, carteira: agora.carteira, vendidas: agora.vendidas, futuros: agora.futuros,
-                               termos: totalTermos(dados.termos, dados.mercado),
+                               termos: totalTermos(dados.termos, mercadoVivo),
                                saldoInicial: Number(dados.config.saldo_inicial) });
     return { dados: dadosAgora, resumo: { ...r, estimadoAs: agora.horario, noFechamento: resumo.patrimonio } };
   }, [dados, resumo]);

@@ -3,6 +3,7 @@ import { api } from '../api/index.js';
 import { numero, reais, reaisComSinal, tendencia } from '../lib/formato.js';
 import { diasAteVencimento, nomeTermo, precoTermoHoje, resultadoTermo } from '../lib/termo.js';
 import Termo from './Termo.jsx';
+import { horaBR } from '../lib/intradia.js';
 
 const dataBR = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '');
 const pctAno = (t) => `${(Number(t) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
@@ -18,8 +19,8 @@ export function TermosAbertos({ dados, aoEscolher, aoExecutar }) {
         {termos.map((t) => <LinhaTermo key={t.id} t={t} dados={dados} aoEscolher={aoEscolher} aoExecutar={aoExecutar} />)}
       </ul>
       <p className="nota">
-        Sem ajuste diário: o resultado é a diferença entre o preço de hoje e o preço a termo, já contando os juros dos dias que
-        passaram. Se a perda chegar a 80% da garantia, ela é reforçada com o seu saldo; sem saldo, a operação é encerrada.
+        Sem ajuste diário: o resultado é a diferença entre o preço de hoje (durante o pregão, a cotação do dia) e o preço a termo,
+        já contando os juros dos dias que passaram. Se a perda chegar a 80% da garantia, ela é reforçada com o seu saldo; sem saldo, a operação é encerrada.
         Encerrar e liquidar: das 19h às 9h, pelo último fechamento.
       </p>
     </section>
@@ -33,7 +34,10 @@ function LinhaTermo({ t, dados, aoEscolher, aoExecutar }) {
   const [erro, setErro] = useState('');
   useEffect(() => { setQtdTxt(String(t.quantidade)); }, [t.quantidade]);
 
-  const preco = Number(dados.mercado.find((e) => e.ticker === t.ticker)?.preco ?? t.preco_vista);
+  // durante o pregão, a cotação do dia (mercadoVivo); fora dele, o fechamento
+  const ativo = (dados.mercadoVivo ?? dados.mercado).find((e) => e.ticker === t.ticker);
+  const preco = Number(ativo?.preco ?? t.preco_vista);
+  const fechamento = Number(dados.mercado.find((e) => e.ticker === t.ticker)?.preco ?? t.preco_vista);
   const res = resultadoTermo(t, preco);
   const faltam = diasAteVencimento(t);
   const liberada = dados.liberada && !dados.config.negociacao_pausada;
@@ -44,7 +48,9 @@ function LinhaTermo({ t, dados, aoEscolher, aoExecutar }) {
   const fr = t.quantidade ? q / t.quantidade : 0;
   const gParte = Number(t.garantia) * fr;
   const ph = precoTermoHoje(t);
-  const recebeEncerrar = t.coberta ? q * (ph - preco) - corr : gParte + res * fr - corr;
+  // encerrar é pelo último fechamento (das 19h às 9h): a prévia usa o fechamento
+  const resFech = resultadoTermo(t, fechamento);
+  const recebeEncerrar = t.coberta ? q * (ph - fechamento) - corr : gParte + resFech * fr - corr;
   const pagaLiquidar = Number(t.preco_termo) * q - gParte;
   const parcial = q > 0 && q < t.quantidade;
 
@@ -89,7 +95,9 @@ function LinhaTermo({ t, dados, aoEscolher, aoExecutar }) {
         <div><dt>Preço à vista na abertura</dt><dd className="num">{reais(t.preco_vista)}</dd></div>
         <div><dt>Taxa (CDI + 2%)</dt><dd className="num">{pctAno(t.taxa_aa)} ao ano</dd></div>
         <div><dt><Termo id="preco_termo">Preço a termo de hoje</Termo></dt><dd className="num">{reais(ph)}</dd></div>
-        <div><dt>Fechamento de hoje</dt><dd className="num">{reais(preco)}</dd></div>
+        {ativo?.agora
+          ? <div><dt>Cotação agora ({horaBR(ativo.agora)})</dt><dd className="num">{reais(preco)}</dd></div>
+          : <div><dt>Fechamento de hoje</dt><dd className="num">{reais(preco)}</dd></div>}
       </dl>
       <div className="termo-botoes">
         <button type="button" className={`botao botao-compacto${confirmar === 'encerrar' ? ' ativo' : ''}`} disabled={!liberada || enviando}
@@ -115,7 +123,7 @@ function LinhaTermo({ t, dados, aoEscolher, aoExecutar }) {
               ? <>Você paga o preço a termo inteiro dessas ações, com os juros do prazo todo, como na B3: {reais(pagaLiquidar)}, já descontada a parte da garantia. As ações entram na carteira.</>
               : t.coberta
                 ? <>As ações voltam para a sua carteira e você acerta a diferença: {reaisComSinal(recebeEncerrar)}, já com a corretagem.</>
-                : <>Você recebe a parte da garantia {res * fr >= 0 ? 'mais' : 'menos'} o resultado dessas ações: {reaisComSinal(recebeEncerrar)}, já com a corretagem.</>}
+                : <>Você recebe a parte da garantia {resFech * fr >= 0 ? 'mais' : 'menos'} o resultado dessas ações: {reaisComSinal(recebeEncerrar)}, já com a corretagem.</>}
             {parcial && <> O restante ({numero(t.quantidade - q)} {t.quantidade - q === 1 ? 'ação' : 'ações'}) continua aberto, com o mesmo preço a termo e vencimento.</>}
           </p>
           <div className="termo-botoes">
